@@ -1,0 +1,84 @@
+# HrSystem Roadmap
+
+Each phase introduces a small number of new concepts. Finish (and understand) a phase before starting the next.
+
+## Part A — Core services
+
+### Phase 1 — Employees Service foundation
+Build: Employee + Department, CRUD, soft delete, ManagerId self-reference.
+Learn: Clean Architecture layers, EF Core code-first, migrations, entity configurations, SQL Server.
+
+### Phase 2 — DDD + CQRS in Employees
+Build: refactor Employees into proper domain model and commands/queries.
+Learn: Tactical DDD (Entities, Value Objects e.g. `Email`/`EmployeeId`, Aggregates, Aggregate Roots),
+domain events, CQRS with MediatR, FluentValidation, validation pipeline behavior, Mapster.
+
+### Phase 3 — Cross-cutting concerns
+Build: shared BuildingBlocks project.
+Learn: logging pipeline behavior, global exception handling (ProblemDetails), health checks.
+
+### Phase 4 — Leave Service (Vertical Slice)
+Build: request leave, list my leaves, approve/reject leave.
+Learn: Vertical Slice Architecture with feature folders, Minimal APIs, Carter,
+Marten as a document DB on PostgreSQL. Compare consciously with Clean Architecture in Employees.
+
+### Phase 5 — Docker
+Build: Dockerfile per service, docker-compose with SQL Server + PostgreSQL.
+Learn: images vs containers, multi-container setup, networks, environment variable overrides,
+auto-migrating the database on startup.
+
+## Part B — Communication
+
+### Phase 6 — gRPC (sync)
+Build: LeavePolicy gRPC server (leave entitlement per employee type, EF Core + SQLite).
+Leave Service calls it to check remaining days before accepting a request.
+Learn: Protobuf contracts, gRPC server/client, when gRPC beats REST.
+
+### Phase 7 — RabbitMQ + MassTransit (async)
+Build: BuildingBlocks.Messaging with integration events (`LeaveApproved`, `EmployeeCreated`, ...).
+Leave publishes `LeaveApproved`; Employees publishes `EmployeeCreated`.
+Learn: publish/subscribe, topic exchange, MassTransit abstraction, domain events vs integration events.
+
+### Phase 8 — Notifications Service
+Build: worker that consumes events and "sends" notifications (log/email stub).
+Fetches employee email from Employees REST API using Refit.
+Learn: consumers, Refit + HttpClientFactory, a service nobody calls directly.
+
+### Phase 9 — Attendance Service + Redis
+Build: check-in / check-out, today's attendance.
+Learn: Redis distributed cache, Cache-aside, Proxy and Decorator patterns (cached repository decorator).
+
+## Part C — Security and edge
+
+### Phase 10 — Identity Service
+Build: register/login, JWT with roles (Admin / Manager / Employee), protect all services.
+Learn: authentication vs authorization, JWT structure, role/policy-based authorization.
+
+### Phase 11 — YARP API Gateway
+Build: single entry point for all services.
+Learn: gateway routing pattern, routes/clusters/transforms/destinations,
+rate limiting with FixedWindowLimiter, auth at the gateway.
+
+## Part D — Reliability and observability
+
+### Phase 12 — Resilience and consistency
+Learn: Polly (retry, timeout, circuit breaker) on HTTP/gRPC calls, Outbox pattern with MassTransit + EF Core,
+idempotent consumers (handle duplicate messages).
+
+### Phase 13 — Observability
+Learn: structured logging, OpenTelemetry distributed tracing, .NET Aspire dashboard.
+
+## Part E — Portfolio finish
+
+### Phase 14 — Tests
+Unit tests for Domain/Application, integration tests for key endpoints (Testcontainers).
+
+### Phase 15 — Angular frontend
+Login, dashboard, employees list, request leave, manager approval screen. Calls the gateway only.
+
+### Phase 16 — CI and presentation
+GitHub Actions (build + tests on every push), README with architecture diagram,
+screenshots, "how to run" with one command. Optional: deploy for a live link.
+
+## Future ideas (README only)
+Payroll service, multi-tenancy (SaaS), Kubernetes.
