@@ -1,0 +1,6 @@
+@Employees.Api_HostAddress = http://localhost:5210
+
+GET {{Employees.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
