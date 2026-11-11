@@ -1,6 +1,70 @@
-@Employees.Api_HostAddress = http://localhost:5210
+@host = http://localhost:5210
+# After creating a department / employee, paste its id here:
+@departmentId = 00000000-0000-0000-0000-000000000000
+@employeeId = 00000000-0000-0000-0000-000000000000
 
-GET {{Employees.Api_HostAddress}}/openapi/v1.json
-Accept: application/json
+### ---------- Departments ----------
 
-###
+### Get all departments
+GET {{host}}/api/departments
+
+### Get one department
+GET {{host}}/api/departments/{{departmentId}}
+
+### Create a department
+POST {{host}}/api/departments
+Content-Type: application/json
+
+{ "name": "Finance" }
+
+### Rename a department
+PUT {{host}}/api/departments/{{departmentId}}
+Content-Type: application/json
+
+{ "name": "Finance & Accounting" }
+
+### Delete a department (409 if it still has employees)
+DELETE {{host}}/api/departments/{{departmentId}}
+
+### ---------- Employees ----------
+
+### Get active employees
+GET {{host}}/api/employees
+
+### Get all employees, including deactivated ones
+GET {{host}}/api/employees?includeInactive=true
+
+### Get one employee
+GET {{host}}/api/employees/{{employeeId}}
+
+### Create an employee (managerId can be null)
+POST {{host}}/api/employees
+Content-Type: application/json
+
+{
+  "firstName": "Omar",
+  "lastName": "Haddad",
+  "email": "omar@hrsystem.com",
+  "hireDate": "2024-06-01",
+  "departmentId": "{{departmentId}}",
+  "managerId": null
+}
+
+### Update an employee
+PUT {{host}}/api/employees/{{employeeId}}
+Content-Type: application/json
+
+{
+  "firstName": "Omar",
+  "lastName": "Haddad",
+  "email": "omar@hrsystem.com",
+  "hireDate": "2024-06-01",
+  "departmentId": "{{departmentId}}",
+  "managerId": null
+}
+
+### Deactivate an employee (soft delete)
+DELETE {{host}}/api/employees/{{employeeId}}
+
+### Reactivate an employee
+POST {{host}}/api/employees/{{employeeId}}/reactivate
