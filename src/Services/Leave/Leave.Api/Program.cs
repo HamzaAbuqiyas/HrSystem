@@ -1,9 +1,19 @@
+using Leave.Api.Data;
+using Leave.Api.Features.RequestLeave;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+
+var connectionString = builder.Configuration.GetConnectionString("LeaveDb");
+builder.Services.AddDbContext<LeaveDbContext>(options => options.UseSqlServer(connectionString));
+
+builder.Services.AddScoped<RequestLeaveHandler>();
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
