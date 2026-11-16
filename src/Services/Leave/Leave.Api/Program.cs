@@ -1,19 +1,23 @@
 using Leave.Api.Data;
+using Leave.Api.Features.GetLeaveHistory;
 using Leave.Api.Features.RequestLeave;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter())); // enums as text in JSON: "Annual", not 0
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 
 var connectionString = builder.Configuration.GetConnectionString("LeaveDb");
 builder.Services.AddDbContext<LeaveDbContext>(options => options.UseSqlServer(connectionString));
 
 builder.Services.AddScoped<RequestLeaveHandler>();
-
+builder.Services.AddScoped<GetLeaveHistoryHandler>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
