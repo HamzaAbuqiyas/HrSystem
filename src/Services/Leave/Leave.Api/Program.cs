@@ -1,5 +1,7 @@
 using Leave.Api.Data;
+using Leave.Api.Features.ApproveLeave;
 using Leave.Api.Features.GetLeaveHistory;
+using Leave.Api.Features.RejectLeave;
 using Leave.Api.Features.RequestLeave;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
@@ -18,6 +20,8 @@ builder.Services.AddDbContext<LeaveDbContext>(options => options.UseSqlServer(co
 
 builder.Services.AddScoped<RequestLeaveHandler>();
 builder.Services.AddScoped<GetLeaveHistoryHandler>();
+builder.Services.AddScoped<ApproveLeaveHandler>();
+builder.Services.AddScoped<RejectLeaveHandler>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();

@@ -16,8 +16,8 @@ public class GetLeaveHistoryHandler
     public async Task<List<LeaveRequest>> HandleAsync(Guid employeeId, CancellationToken cancellationToken)
     {
         return await _context.LeaveRequests
-            .Where(l => l.EmployeeId == employeeId)     // 1. only this employee's leaves
-            .OrderByDescending(l => l.StartDate)        // 2. newest first
-            .ToListAsync(cancellationToken);            // 3. run the query, give back a list (empty if none)
+            .Where(l => l.EmployeeId == employeeId)    
+            .OrderByDescending(l => l.StartDate)        
+            .ToListAsync(cancellationToken);            
     }
 }
