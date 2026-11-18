@@ -1,3 +1,4 @@
+using Carter;
 using Leave.Api.Data;
 using Leave.Api.Features.ApproveLeave;
 using Leave.Api.Features.CancelLeave;
@@ -28,6 +29,16 @@ builder.Services.AddScoped<CancelLeaveHandler>();
 builder.Services.AddScoped<GetLeaveByIdHandler>();
 builder.Services.AddOpenApi();
 
+
+
+builder.Services.AddCarter();
+
+// Minimal APIs: enums as text in JSON ("Annual", not 0)
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// Minimal APIs: check [Required] / [MaxLength] on the forms (controllers did this automatically)
+builder.Services.AddValidation();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -41,5 +52,5 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
-
+app.MapCarter();
 app.Run();
