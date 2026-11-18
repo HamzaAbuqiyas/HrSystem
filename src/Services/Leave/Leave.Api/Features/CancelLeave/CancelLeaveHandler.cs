@@ -22,7 +22,7 @@ public class CancelLeaveHandler
             return new CancelLeaveResult(CancelLeaveOutcome.NotFound);
         }
 
-        // Covers Approved, Rejected and Cancelled - only Pending can be cancelled
+    
         if (leave.Status != LeaveStatus.Pending)
         {
             return new CancelLeaveResult(CancelLeaveOutcome.NotPending);
