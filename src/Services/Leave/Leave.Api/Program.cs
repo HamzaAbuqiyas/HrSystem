@@ -1,5 +1,6 @@
 using Leave.Api.Data;
 using Leave.Api.Features.ApproveLeave;
+using Leave.Api.Features.CancelLeave;
 using Leave.Api.Features.GetLeaveHistory;
 using Leave.Api.Features.RejectLeave;
 using Leave.Api.Features.RequestLeave;
@@ -22,6 +23,7 @@ builder.Services.AddScoped<RequestLeaveHandler>();
 builder.Services.AddScoped<GetLeaveHistoryHandler>();
 builder.Services.AddScoped<ApproveLeaveHandler>();
 builder.Services.AddScoped<RejectLeaveHandler>();
+builder.Services.AddScoped<CancelLeaveHandler>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
