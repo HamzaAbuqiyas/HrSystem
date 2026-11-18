@@ -4,20 +4,21 @@ Each phase introduces a small number of new concepts. Finish (and understand) a 
 
 ## Part A — Core services
 
-### Phase 1 — Employees Service foundation
+### Phase 1 — Employees Service foundation ✅ DONE
 Build: Employee + Department, CRUD, soft delete, ManagerId self-reference.
 Learn: Clean Architecture layers, EF Core code-first, migrations, entity configurations, SQL Server.
 
-### Phase 2 — DDD + CQRS in Employees
+### Phase 2 — DDD + CQRS in Employees ⏭️ SKIPPED FOR NOW (do later)
 Build: refactor Employees into proper domain model and commands/queries.
 Learn: Tactical DDD (Entities, Value Objects e.g. `Email`/`EmployeeId`, Aggregates, Aggregate Roots),
 domain events, CQRS with MediatR, FluentValidation, validation pipeline behavior, Mapster.
 
-### Phase 3 — Cross-cutting concerns
+### Phase 3 — Cross-cutting concerns ⏭️ SKIPPED FOR NOW (do later)
 Build: shared BuildingBlocks project.
 Learn: logging pipeline behavior, global exception handling (ProblemDetails), health checks.
 
-### Phase 4 — Leave Service (Vertical Slice)
+### Phase 4 — Leave Service (Vertical Slice) 🔨 CURRENT
+Progress: Request ✅, History ✅, Approve ✅, Reject ✅, Cancel ⏳, then Minimal APIs + Carter + Marten upgrade.
 Build: request leave, list my leaves, approve/reject leave.
 Learn: Vertical Slice Architecture with feature folders, Minimal APIs, Carter,
 Marten as a document DB on PostgreSQL. Compare consciously with Clean Architecture in Employees.

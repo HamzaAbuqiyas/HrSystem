@@ -9,7 +9,8 @@ It has TWO goals, both equally important:
 The full phase plan is in @docs/ROADMAP.md. My notes are in docs/LEARNING.md.
 
 ## Current phase
-Phase 1 — Employees Service foundation (see ROADMAP).
+Phase 4 — Leave Service (Vertical Slice) (see ROADMAP).
+Phase 1 is done. Phases 2 and 3 were skipped for now (my choice) and will be done later.
 Do NOT implement anything from later phases, even if it seems useful. If you think something
 from a later phase is needed, tell me instead of doing it.
 
