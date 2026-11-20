@@ -13,7 +13,7 @@ public class GetLeaveByIdHandler
         _context = context;
     }
 
-    // Returns the leave, or null if it doesn't exist (the controller turns null into 404)
+ 
     public async Task<LeaveRequest?> HandleAsync(Guid id, CancellationToken cancellationToken)
     {
         var leave = await _context.LeaveRequests.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
