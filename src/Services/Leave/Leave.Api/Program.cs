@@ -1,19 +1,24 @@
 using Carter;
-using Leave.Api.Data;
 using Leave.Api.Features.ApproveLeave;
 using Leave.Api.Features.CancelLeave;
 using Leave.Api.Features.GetLeaveById;
 using Leave.Api.Features.GetLeaveHistory;
 using Leave.Api.Features.RejectLeave;
 using Leave.Api.Features.RequestLeave;
-using Microsoft.EntityFrameworkCore;
+using Marten;
+using Weasel.Core;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Database
-var connectionString = builder.Configuration.GetConnectionString("LeaveDb");
-builder.Services.AddDbContext<LeaveDbContext>(options => options.UseSqlServer(connectionString));
+// Database - Marten: stores C# objects as JSON documents in PostgreSQL.
+// "LeavePostgres" comes from User Secrets (the password is never in the code or in git).
+builder.Services.AddMarten(options =>
+{
+    options.Connection(builder.Configuration.GetConnectionString("LeavePostgres")!);
+    options.UseSystemTextJsonForSerialization(enumStorage: EnumStorage.AsString); // "Pending", not 0
+})
+.UseLightweightSessions();
 
 // Handlers (one per feature)
 builder.Services.AddScoped<RequestLeaveHandler>();

@@ -1,21 +1,20 @@
-using Leave.Api.Data;
 using Leave.Api.Domain;
-using Microsoft.EntityFrameworkCore;
+using Marten;
 
 namespace Leave.Api.Features.RejectLeave;
 
 public class RejectLeaveHandler
 {
-    private readonly LeaveDbContext _context;
+    private readonly IDocumentSession _session;   // read + write Marten session
 
-    public RejectLeaveHandler(LeaveDbContext context)
+    public RejectLeaveHandler(IDocumentSession session)
     {
-        _context = context;
+        _session = session;
     }
 
     public async Task<RejectLeaveResult> HandleAsync(Guid id, CancellationToken cancellationToken)
     {
-        var leave = await _context.LeaveRequests.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+        var leave = await _session.Query<LeaveRequest>().FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
 
         if (leave is null)
         {
@@ -28,7 +27,8 @@ public class RejectLeaveHandler
         }
 
         leave.Status = LeaveStatus.Rejected;
-        await _context.SaveChangesAsync(cancellationToken);
+        _session.Store(leave); 
+        await _session.SaveChangesAsync(cancellationToken);
 
         return new RejectLeaveResult(RejectLeaveOutcome.Rejected);
     }

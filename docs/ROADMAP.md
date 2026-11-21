@@ -17,8 +17,8 @@ domain events, CQRS with MediatR, FluentValidation, validation pipeline behavior
 Build: shared BuildingBlocks project.
 Learn: logging pipeline behavior, global exception handling (ProblemDetails), health checks.
 
-### Phase 4 — Leave Service (Vertical Slice) 🔨 CURRENT
-Progress: Request ✅, History ✅, Approve ✅, Reject ✅, Cancel ⏳, then Minimal APIs + Carter + Marten upgrade.
+### Phase 4 — Leave Service (Vertical Slice) ✅ DONE
+Done: 6 slices (Request, History, Get by Id, Approve, Reject, Cancel), Minimal APIs + Carter, Marten on PostgreSQL.
 Build: request leave, list my leaves, approve/reject leave.
 Learn: Vertical Slice Architecture with feature folders, Minimal APIs, Carter,
 Marten as a document DB on PostgreSQL. Compare consciously with Clean Architecture in Employees.

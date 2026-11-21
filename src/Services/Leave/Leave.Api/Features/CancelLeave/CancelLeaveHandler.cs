@@ -1,21 +1,20 @@
-using Leave.Api.Data;
 using Leave.Api.Domain;
-using Microsoft.EntityFrameworkCore;
+using Marten;
 
 namespace Leave.Api.Features.CancelLeave;
 
 public class CancelLeaveHandler
 {
-    private readonly LeaveDbContext _context;
+    private readonly IDocumentSession _session;
 
-    public CancelLeaveHandler(LeaveDbContext context)
+    public CancelLeaveHandler(IDocumentSession session)
     {
-        _context = context;
+        _session = session;
     }
 
     public async Task<CancelLeaveResult> HandleAsync(Guid id, CancellationToken cancellationToken)
     {
-        var leave = await _context.LeaveRequests.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        var leave = await _session.Query<LeaveRequest>().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         if (leave is null)
         {
@@ -29,7 +28,8 @@ public class CancelLeaveHandler
         }
 
         leave.Status = LeaveStatus.Cancelled;
-        await _context.SaveChangesAsync(cancellationToken);
+        _session.Store(leave);
+        await _session.SaveChangesAsync(cancellationToken);
 
         return new CancelLeaveResult(CancelLeaveOutcome.Cancelled);
     }

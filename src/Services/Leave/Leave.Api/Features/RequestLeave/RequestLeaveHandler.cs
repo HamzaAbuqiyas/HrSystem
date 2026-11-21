@@ -1,19 +1,20 @@
-using Leave.Api.Data;
 using Leave.Api.Domain;
-using Microsoft.EntityFrameworkCore;
+using Marten;
+
+
 
 namespace Leave.Api.Features.RequestLeave;
 
 public class RequestLeaveHandler
 {
-    private readonly LeaveDbContext _context;
+    private readonly IDocumentSession _session;
 
-    public RequestLeaveHandler(LeaveDbContext context)
+    public RequestLeaveHandler(IDocumentSession session)
     {
-        _context = context;
+        _session = session;
     }
 
-    // Rule: the end date can't be before the start date (same day = one-day leave, allowed)
+  
     public bool validation(RequestLeaveRequest request)
     {
         if (request.EndDate >= request.StartDate)
@@ -24,10 +25,10 @@ public class RequestLeaveHandler
         return false;
     }
 
-    // Rule: no overlapping leave. Blocked only if a saved leave is ALL of these:
+
     public async Task<bool> HasOverLapAsync(RequestLeaveRequest request, CancellationToken cancellationToken)
     {
-        return await _context.LeaveRequests.AnyAsync(l =>
+        return await _session.Query<LeaveRequest>().AnyAsync(l =>
             l.EmployeeId == request.EmployeeId                                       
             && (l.Status == LeaveStatus.Pending || l.Status == LeaveStatus.Approved)  
             && l.StartDate <= request.EndDate                                        
@@ -60,9 +61,9 @@ public class RequestLeaveHandler
             EndDate = request.EndDate
         };
 
-        _context.LeaveRequests.Add(leave);
-        await _context.SaveChangesAsync(cancellationToken);
-
+        leave.Status = LeaveStatus.Pending;
+          _session.Store(leave);
+           await _session.SaveChangesAsync(cancellationToken);
         return new RequestLeaveResult(RequestLeaveOutcome.Created, leave);
     }
 }

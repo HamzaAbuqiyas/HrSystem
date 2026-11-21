@@ -1,23 +1,22 @@
-using Leave.Api.Data;
 using Leave.Api.Domain;
-using Microsoft.EntityFrameworkCore;
+using Marten;
 
 namespace Leave.Api.Features.GetLeaveHistory;
 
 public class GetLeaveHistoryHandler
 {
-    private readonly LeaveDbContext _context;
+    private readonly IQuerySession _session;   
 
-    public GetLeaveHistoryHandler(LeaveDbContext context)
+    public GetLeaveHistoryHandler(IQuerySession session)
     {
-        _context = context;
+        _session = session;
     }
 
-    public async Task<List<LeaveRequest>> HandleAsync(Guid employeeId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<LeaveRequest>> HandleAsync(Guid employeeId, CancellationToken cancellationToken)
     {
-        return await _context.LeaveRequests
-            .Where(l => l.EmployeeId == employeeId)    
-            .OrderByDescending(l => l.StartDate)        
-            .ToListAsync(cancellationToken);            
+        return await _session.Query<LeaveRequest>()
+            .Where(l => l.EmployeeId == employeeId)
+            .OrderByDescending(l => l.StartDate)
+            .ToListAsync(cancellationToken);
     }
 }
