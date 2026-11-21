@@ -11,26 +11,21 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter())); // enums as text in JSON: "Annual", not 0
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-
+// Database
 var connectionString = builder.Configuration.GetConnectionString("LeaveDb");
 builder.Services.AddDbContext<LeaveDbContext>(options => options.UseSqlServer(connectionString));
 
+// Handlers (one per feature)
 builder.Services.AddScoped<RequestLeaveHandler>();
 builder.Services.AddScoped<GetLeaveHistoryHandler>();
+builder.Services.AddScoped<GetLeaveByIdHandler>();
 builder.Services.AddScoped<ApproveLeaveHandler>();
 builder.Services.AddScoped<RejectLeaveHandler>();
 builder.Services.AddScoped<CancelLeaveHandler>();
-builder.Services.AddScoped<GetLeaveByIdHandler>();
+
 builder.Services.AddOpenApi();
 
-
-
+// Carter: finds every ICarterModule (the endpoints)
 builder.Services.AddCarter();
 
 // Minimal APIs: enums as text in JSON ("Annual", not 0)
@@ -39,9 +34,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 // Minimal APIs: check [Required] / [MaxLength] on the forms (controllers did this automatically)
 builder.Services.AddValidation();
+
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -49,8 +44,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
+// No UseAuthorization() yet: login/roles come in Phase 10 (Identity).
+// AddControllers() used to register its services for us - without it, UseAuthorization() crashes at startup.
 
-app.MapControllers();
 app.MapCarter();
+
 app.Run();
