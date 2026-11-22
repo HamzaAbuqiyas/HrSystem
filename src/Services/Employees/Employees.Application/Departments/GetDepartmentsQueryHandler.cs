@@ -13,4 +13,7 @@ public class GetDepartmentsQueryHandler(IApplicationDbContext context) : IReques
             .Select(d => new DepartmentDto(d.Id, d.Name))
             .ToListAsync(cancellationToken);
     }
+
+        
+
 }

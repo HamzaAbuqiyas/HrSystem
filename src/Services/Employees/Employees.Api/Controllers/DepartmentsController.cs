@@ -12,7 +12,7 @@ public class DepartmentsController(DepartmentService service, ISender sender) : 
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        // MediatR: send the message, the handler does the work
+        
         var departments = await sender.Send(new GetDepartmentsQuery(), cancellationToken);
         return Ok(departments);
     }
@@ -20,12 +20,14 @@ public class DepartmentsController(DepartmentService service, ISender sender) : 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var department = await service.GetByIdAsync(id, cancellationToken);
-        if (department is null)
+        var department = await sender.Send(new GetDepartmentByIdQuery(id), cancellationToken);
+
+        if (department == null) {
             return NotFound();
+        }
 
         return Ok(department);
-    }
+     }
 
     [HttpPost]
     public async Task<IActionResult> Create(CreateDepartmentRequest request, CancellationToken cancellationToken)
