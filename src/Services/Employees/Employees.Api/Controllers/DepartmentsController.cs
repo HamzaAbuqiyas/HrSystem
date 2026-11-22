@@ -32,7 +32,7 @@ public class DepartmentsController(DepartmentService service, ISender sender) : 
     [HttpPost]
     public async Task<IActionResult> Create(CreateDepartmentRequest request, CancellationToken cancellationToken)
     {
-        var result = await service.CreateAsync(request, cancellationToken);
+        var result = await sender.Send(new CreateDepartmentCommand(request.Name), cancellationToken);
 
         return result.Status switch
         {
