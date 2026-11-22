@@ -68,3 +68,59 @@ Scoped = one instance per request. `Program.cs` is the composition root: the onl
 the use cases and depends only on interfaces, Infrastructure implements them with EF Core and SQL Server, and the
 API is the entry point where everything is wired with dependency injection. Employees are soft-deleted because other
 services reference them, and the manager hierarchy is a nullable self-reference with checks against loops."
+
+---
+
+## Phase 4 — Leave Service (Vertical Slice)
+
+### What I built
+A Leave service where an employee requests leave, sees their history, and a manager approves or rejects it.
+The employee can cancel a request while it is still Pending. 6 features:
+Request, History, Get by Id, Approve, Reject, Cancel. Leave stores only the `EmployeeId` — it never reads
+the Employees database, because each service owns its own data.
+
+### Vertical Slice, in my words
+Every feature has its own folder with everything it needs: the form (request), the handler (the logic),
+the result, and the endpoint (the URL). Approve and Reject are almost the same code, but they live in
+different folders so they can change independently — if HR says "reject needs a reason", only RejectLeave changes.
+The features never talk to each other: they all read or write the same leave, and the **status tells the story**.
+History doesn't need to know approve or reject exist — it just shows what's saved.
+
+Hotel: the form = what the guest fills in, the handler = the receptionist, the endpoint = the front desk.
+
+### Status vs Outcome
+- **Status** = what the leave IS (saved in the database).
+- **Outcome** = what happened when I tried (a message from the handler to the endpoint).
+  It can say NotFound even when there is no leave at all — a status can't do that.
+
+### Minimal APIs + Carter
+Only the "waiter" changed: controllers became endpoints. The handlers stayed the same.
+- `app.MapPost("/api/leaves/{id:guid}/approve", async (Guid id, ApproveLeaveHandler handler, CancellationToken ct) => ...)`
+- "Map" = connect a URL to code. The handler comes in as a lambda parameter (DI) — no constructor.
+- Answers start with `Results.` (`Results.NoContent()`, `Results.Conflict(...)`).
+- Carter finds every `ICarterModule` by itself (`AddCarter` + `MapCarter`).
+- Controllers did 3 things for free that I had to add myself: enums as text in JSON, checking `[Required]`
+  (`AddValidation()`), and the authorization services (`UseAuthorization()` crashed without them).
+
+### Marten + PostgreSQL
+EF Core and Marten are the same idea (a library between my C# and the database), but Marten saves each
+object as one JSON document. No configurations, no migrations — Marten creates the table itself on first use.
+- `IQuerySession` = read only (History, Get by Id). `IDocumentSession` = read + write.
+- No change tracking: after changing `Status` I must call `Store(leave)` and then `SaveChangesAsync`.
+- The password is in **User Secrets**, not in appsettings.json, so it never goes to git.
+
+### Problems I hit and how I solved them
+- Controller saved straight to the DB → all the rules were skipped. The controller must only call the handler.
+- Mixed up the leave's status with the handler's outcome (`leave == ApproveLeaveOutcome.NotPending`).
+- Routes: `"/Approve{id:guid}"`, `{guid:id}` backwards (crashed at startup) — the format is `{name:type}`.
+- Checked `result == null` on Approve — that handler never returns null, it returns an Outcome.
+- Forgot to register handlers in Program.cs → compiles, crashes at runtime ("Unable to resolve service").
+- Edge case: `EndDate > StartDate` rejected a one-day leave → `>=`. I test good / bad / edge now.
+- Testing found an empty reason being saved and enums as numbers after moving to Minimal APIs.
+- Left the placeholder `YOUR_PASSWORD` in the secret → "password authentication failed".
+
+### What I would explain in an interview
+"I used Clean Architecture for Employees because its rules are rich and shared, and Vertical Slice for Leave
+because its features are independent — one folder per feature with its own handler and endpoint. Leave uses
+Minimal APIs with Carter and stores leave requests as JSON documents in PostgreSQL with Marten, so there are
+no migrations. Each service owns its own database."

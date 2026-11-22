@@ -1,17 +1,19 @@
 using Employees.Application.Common;
 using Employees.Application.Departments;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Employees.Api.Controllers;
 
 [ApiController]
 [Route("api/departments")]
-public class DepartmentsController(DepartmentService service) : ControllerBase
+public class DepartmentsController(DepartmentService service, ISender sender) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var departments = await service.GetAllAsync(cancellationToken);
+        // MediatR: send the message, the handler does the work
+        var departments = await sender.Send(new GetDepartmentsQuery(), cancellationToken);
         return Ok(departments);
     }
 

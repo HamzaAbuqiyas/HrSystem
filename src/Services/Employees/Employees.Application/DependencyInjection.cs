@@ -10,6 +10,7 @@ public static class DependencyInjection
     {
         services.AddScoped<DepartmentService>();
         services.AddScoped<EmployeeService>();
+        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
         return services;
     }
 }

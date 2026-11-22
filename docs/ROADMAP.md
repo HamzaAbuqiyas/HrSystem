@@ -8,7 +8,7 @@ Each phase introduces a small number of new concepts. Finish (and understand) a 
 Build: Employee + Department, CRUD, soft delete, ManagerId self-reference.
 Learn: Clean Architecture layers, EF Core code-first, migrations, entity configurations, SQL Server.
 
-### Phase 2 — DDD + CQRS in Employees ⏭️ SKIPPED FOR NOW (do later)
+### Phase 2 — DDD + CQRS in Employees 🔨 CURRENT
 Build: refactor Employees into proper domain model and commands/queries.
 Learn: Tactical DDD (Entities, Value Objects e.g. `Email`/`EmployeeId`, Aggregates, Aggregate Roots),
 domain events, CQRS with MediatR, FluentValidation, validation pipeline behavior, Mapster.
