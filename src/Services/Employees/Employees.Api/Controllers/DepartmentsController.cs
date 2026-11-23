@@ -44,7 +44,7 @@ public class DepartmentsController(DepartmentService service, ISender sender) : 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateDepartmentRequest request, CancellationToken cancellationToken)
     {
-        var result = await service.UpdateAsync(id, request, cancellationToken);
+        var result = await sender.Send(new UpdateDepartmentCommand(id, request.Name), cancellationToken);
 
         return result.Status == OperationStatus.Success
             ? NoContent()
@@ -54,7 +54,7 @@ public class DepartmentsController(DepartmentService service, ISender sender) : 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        var result = await service.DeleteAsync(id, cancellationToken);
+        var result = await sender.Send(new DeleteDepartmentCommand(id), cancellationToken);
 
         return result.Status == OperationStatus.Success
             ? NoContent()
