@@ -7,7 +7,7 @@ namespace Employees.Api.Controllers;
 
 [ApiController]
 [Route("api/departments")]
-public class DepartmentsController(DepartmentService service, ISender sender) : ControllerBase
+public class DepartmentsController(ISender sender) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
