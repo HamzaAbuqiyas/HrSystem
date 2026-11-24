@@ -1,4 +1,3 @@
-using Azure.Core;
 using Employees.Application.Common;
 using Employees.Application.Employees;
 using MediatR;
@@ -8,7 +7,7 @@ namespace Employees.Api.Controllers;
 
 [ApiController]
 [Route("api/employees")]
-public class EmployeesController(EmployeeService service, ISender sender) : ControllerBase
+public class EmployeesController(ISender sender) : ControllerBase
 {
 
     [HttpGet]

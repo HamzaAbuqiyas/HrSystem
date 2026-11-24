@@ -16,9 +16,9 @@ public class DeactivateEmployeeCommandHandler(IApplicationDbContext context) : I
             return OperationResult.NotFound($"Employee {request.Id} was not found.");
 
         if (!employee.IsActive)
-            return OperationResult.Success(); // already deactivated, nothing to do
+            return OperationResult.Success(); 
 
-        // Does anyone active still report to this employee?
+   
         if (await context.Employees.AnyAsync(e => e.ManagerId == request.Id && e.IsActive, cancellationToken))
             return OperationResult.Conflict("This employee still manages active employees. Assign them a new manager first.");
 
