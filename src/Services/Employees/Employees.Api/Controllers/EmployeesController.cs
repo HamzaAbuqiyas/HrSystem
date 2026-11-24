@@ -49,14 +49,14 @@ public class EmployeesController(EmployeeService service, ISender sender) : Cont
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
-        var result = await service.DeactivateAsync(id, cancellationToken);
+        var result = await sender.Send(new DeactivateEmployeeCommand(id), cancellationToken);
         return ToActionResult(result);
     }
 
     [HttpPost("{id:guid}/reactivate")]
     public async Task<IActionResult> Reactivate(Guid id, CancellationToken cancellationToken)
     {
-        var result = await service.ReactivateAsync(id, cancellationToken);
+        var result = await sender.Send(new ReactivateEmployeeCommand(id), cancellationToken);
         return ToActionResult(result);
     }
 
