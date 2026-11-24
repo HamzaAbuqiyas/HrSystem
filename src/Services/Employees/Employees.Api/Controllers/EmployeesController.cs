@@ -1,26 +1,27 @@
+using Azure.Core;
 using Employees.Application.Common;
 using Employees.Application.Employees;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Employees.Api.Controllers;
 
 [ApiController]
 [Route("api/employees")]
-public class EmployeesController(EmployeeService service) : ControllerBase
+public class EmployeesController(EmployeeService service, ISender sender) : ControllerBase
 {
-    // GET /api/employees                       -> active employees
-    // GET /api/employees?includeInactive=true  -> everyone
+
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] bool includeInactive, CancellationToken cancellationToken)
     {
-        var employees = await service.GetAllAsync(includeInactive, cancellationToken);
+        var employees = await sender.Send(new GetEmployeesQuery(includeInactive), cancellationToken);
         return Ok(employees);
     }
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var employee = await service.GetByIdAsync(id, cancellationToken);
+        var employee = await sender.Send(new GetEmployeeByIdQuery(id),cancellationToken);
         if (employee is null)
             return NotFound();
 
@@ -30,7 +31,7 @@ public class EmployeesController(EmployeeService service) : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateEmployeeRequest request, CancellationToken cancellationToken)
     {
-        var result = await service.CreateAsync(request, cancellationToken);
+        var result = await sender.Send(new CreateEmployeeCommand(request.FirstName, request.LastName, request.Email, request.HireDate, request.DepartmentId, request.ManagerId), cancellationToken);
 
         return result.Status == OperationStatus.Success
             ? CreatedAtAction(nameof(GetById), new { id = result.Value!.Id }, result.Value)
@@ -40,7 +41,7 @@ public class EmployeesController(EmployeeService service) : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateEmployeeRequest request, CancellationToken cancellationToken)
     {
-        var result = await service.UpdateAsync(id, request, cancellationToken);
+        var result = await sender.Send(new UpdateEmployeeCommand(id, request.FirstName, request.LastName, request.Email, request.HireDate, request.DepartmentId, request.ManagerId), cancellationToken);
         return ToActionResult(result);
     }
 

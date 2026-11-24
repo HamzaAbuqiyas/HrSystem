@@ -17,7 +17,7 @@ public class EmployeeService(IApplicationDbContext context)
 
         return await query
             .OrderBy(e => e.LastName).ThenBy(e => e.FirstName)
-            .Select(ToDto)
+            .Select(EmployeeMappings.ToDto)
             .ToListAsync(cancellationToken);
     }
 
@@ -25,7 +25,7 @@ public class EmployeeService(IApplicationDbContext context)
     {
         return await context.Employees
             .Where(e => e.Id == id)
-            .Select(ToDto)
+            .Select(EmployeeMappings.ToDto)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
@@ -152,18 +152,4 @@ public class EmployeeService(IApplicationDbContext context)
 
         return null;
     }
-
-    // One mapping used by every query. EF Core turns it into a single SQL SELECT with JOINs.
-    private static readonly System.Linq.Expressions.Expression<Func<Employee, EmployeeDto>> ToDto = e =>
-        new EmployeeDto(
-            e.Id,
-            e.FirstName,
-            e.LastName,
-            e.Email,
-            e.HireDate,
-            e.IsActive,
-            e.DepartmentId,
-            e.Department.Name,
-            e.ManagerId,
-            e.Manager == null ? null : e.Manager.FirstName + " " + e.Manager.LastName);
 }
