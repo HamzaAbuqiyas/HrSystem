@@ -1,4 +1,6 @@
+using Employees.Application.Common.Behaviors;
 using Employees.Application.Employees;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Employees.Application;
@@ -7,8 +9,14 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        services.AddScoped<EmployeeRules>(); // shared business rules for Create + Update
-        services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
+        services.AddScoped<EmployeeRules>(); 
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+
+        services.AddMediatR(cfg =>
+        {
+            cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
         return services;
     }
 }
