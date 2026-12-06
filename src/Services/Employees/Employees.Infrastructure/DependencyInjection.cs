@@ -16,6 +16,10 @@ public static class DependencyInjection
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
 
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+
+        // Health check: "can we reach the database?" (shown at /health)
+        services.AddHealthChecks().AddDbContextCheck<ApplicationDbContext>();
+
         return services;
     }
 

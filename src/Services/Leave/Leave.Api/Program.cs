@@ -1,3 +1,4 @@
+using BuildingBlocks.Exceptions.Handler;
 using Carter;
 using Leave.Api.Features.ApproveLeave;
 using Leave.Api.Features.CancelLeave;
@@ -13,9 +14,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Database - Marten: stores C# objects as JSON documents in PostgreSQL.
 // "LeavePostgres" comes from User Secrets (the password is never in the code or in git).
+var leaveConnectionString = builder.Configuration.GetConnectionString("LeavePostgres")!;
+
 builder.Services.AddMarten(options =>
 {
-    options.Connection(builder.Configuration.GetConnectionString("LeavePostgres")!);
+    options.Connection(leaveConnectionString);
     options.UseSystemTextJsonForSerialization(enumStorage: EnumStorage.AsString); // "Pending", not 0
 })
 .UseLightweightSessions();
@@ -40,7 +43,16 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // Minimal APIs: check [Required] / [MaxLength] on the forms (controllers did this automatically)
 builder.Services.AddValidation();
 
+// The global catcher (shared from BuildingBlocks): any unexpected error -> clean ProblemDetails
+builder.Services.AddExceptionHandler<CustomExceptionHandler>();
+builder.Services.AddProblemDetails();
+
+// Health check: "can we reach PostgreSQL?" (shown at /health)
+builder.Services.AddHealthChecks().AddNpgSql(leaveConnectionString);
+
 var app = builder.Build();
+
+app.UseExceptionHandler(); // first, so it catches errors from everything after it
 
 if (app.Environment.IsDevelopment())
 {
@@ -53,5 +65,7 @@ app.UseHttpsRedirection();
 // AddControllers() used to register its services for us - without it, UseAuthorization() crashes at startup.
 
 app.MapCarter();
+
+app.MapHealthChecks("/health");
 
 app.Run();

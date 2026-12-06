@@ -2,6 +2,7 @@ using Employees.Application.Common;
 using Employees.Application.Departments;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using static Employees.Api.Common.StatusCodeMapper; // ToStatusCode(...)
 
 namespace Employees.Api.Controllers;
 
@@ -61,11 +62,4 @@ public class DepartmentsController(ISender sender) : ControllerBase
             : Problem(statusCode: ToStatusCode(result.Status), detail: result.Error);
     }
 
-    private static int ToStatusCode(OperationStatus status) => status switch
-    {
-        OperationStatus.NotFound => StatusCodes.Status404NotFound,
-        OperationStatus.Conflict => StatusCodes.Status409Conflict,
-        OperationStatus.Invalid => StatusCodes.Status400BadRequest,
-        _ => StatusCodes.Status500InternalServerError
-    };
 }

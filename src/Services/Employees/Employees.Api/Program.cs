@@ -1,27 +1,42 @@
-using Employees.Infrastructure;
-using Employees.Application;
+using BuildingBlocks.Exceptions.Handler;
 using Employees.Api.Exceptions;
+using Employees.Application;
+using Employees.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddControllers()
+    // Bad JSON (e.g. "not-a-guid") -> a generic message, without our internal class names.
+    .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false)
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // When ASP.NET itself rejects a body (missing field, bad Guid...), answer with the SAME shape
+        // as our FluentValidation errors, so the client always sees one error format.
+        options.InvalidModelStateResponseFactory = context =>
+            new BadRequestObjectResult(new ValidationProblemDetails(context.ModelState)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Validation failed",
+                Instance = context.HttpContext.Request.Path,
+                Extensions = { ["traceId"] = context.HttpContext.TraceIdentifier }
+            })
+            { ContentTypes = { "application/problem+json" } };
+    });
 
 builder.Services.AddInfrastructure(builder.Configuration);
-
+builder.Services.AddApplication();
 builder.Services.AddOpenApi();
 
-builder.Services.AddApplication();
-
-builder.Services.AddExceptionHandler<ValidationExceptionHandler>(); // the catcher: ValidationException -> 400
+// The catchers, tried IN THIS ORDER:
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();  // 1. Employees only: broken domain rule -> 400
+builder.Services.AddExceptionHandler<CustomExceptionHandler>();  // 2. global (BuildingBlocks): validation 400, not found 404, rest 500
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
 app.UseExceptionHandler(); // first, so it catches errors from everything after it
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -32,5 +47,7 @@ app.UseHttpsRedirection();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health"); // "Healthy" when the API is up AND the database answers
 
 app.Run();

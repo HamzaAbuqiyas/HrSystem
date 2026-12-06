@@ -1,7 +1,7 @@
 using FluentValidation;
 using MediatR;
 
-namespace Employees.Application.Common.Behaviors;
+namespace BuildingBlocks.Behaviors;
 
 // The checkpoint: runs before EVERY handler.
 // It checks the paper with its validators. Broken rules -> stop. All OK -> go to the handler.

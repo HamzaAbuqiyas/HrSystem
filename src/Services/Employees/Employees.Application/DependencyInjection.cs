@@ -1,4 +1,4 @@
-using Employees.Application.Common.Behaviors;
+using BuildingBlocks.Behaviors;
 using Employees.Application.Employees;
 using FluentValidation;
 using Mapster;
@@ -19,7 +19,9 @@ public static class DependencyInjection
         services.AddMediatR(cfg =>
         {
             cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly);
-            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            // The guards run in THIS order, before the handler:
+            cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));    // 1. write down the request + time (also logs rejected ones)
+            cfg.AddOpenBehavior(typeof(ValidationBehavior<,>)); // 2. check the rules
         });
         return services;
     }
