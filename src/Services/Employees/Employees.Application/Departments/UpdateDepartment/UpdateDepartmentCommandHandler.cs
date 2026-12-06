@@ -18,7 +18,7 @@ public class UpdateDepartmentCommandHandler(IApplicationDbContext context) : IRe
         if (await context.Departments.AnyAsync(d => d.Name == name && d.Id != request.Id, cancellationToken))
             return OperationResult.Conflict($"A department named '{name}' already exists.");
 
-        department.Name = name;
+        department.Rename(name);
         await context.SaveChangesAsync(cancellationToken);
 
         return OperationResult.Success();

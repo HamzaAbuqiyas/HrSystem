@@ -22,7 +22,7 @@ public class DeactivateEmployeeCommandHandler(IApplicationDbContext context) : I
         if (await context.Employees.AnyAsync(e => e.ManagerId == request.Id && e.IsActive, cancellationToken))
             return OperationResult.Conflict("This employee still manages active employees. Assign them a new manager first.");
 
-        employee.IsActive = false;
+        employee.Deactivate();
         await context.SaveChangesAsync(cancellationToken);
 
         return OperationResult.Success();

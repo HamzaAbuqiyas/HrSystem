@@ -15,11 +15,7 @@ public class CreateDepartmentCommandHandler(IApplicationDbContext context) : IRe
         if (await context.Departments.AnyAsync(d => d.Name == name, cancellationToken))
             return OperationResult<DepartmentDto>.Conflict($"A department named '{name}' already exists.");
 
-        var department = new Department
-        {
-            Id = Guid.NewGuid(),
-            Name = name
-        };
+        var department = Department.Create(name);
 
         context.Departments.Add(department);
         await context.SaveChangesAsync(cancellationToken);

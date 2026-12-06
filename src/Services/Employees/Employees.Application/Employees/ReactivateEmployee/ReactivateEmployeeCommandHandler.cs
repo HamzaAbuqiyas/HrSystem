@@ -17,7 +17,7 @@ public class ReactivateEmployeeCommandHandler(IApplicationDbContext context) : I
         if (employee.IsActive)
             return OperationResult.Success(); // already active, nothing to do
 
-        employee.IsActive = true;
+        employee.Reactivate();
         await context.SaveChangesAsync(cancellationToken);
 
         return OperationResult.Success();
