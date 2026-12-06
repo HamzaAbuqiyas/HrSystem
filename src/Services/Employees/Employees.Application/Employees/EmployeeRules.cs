@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Employees.Application.Employees;
 
-// The business rules shared by CreateEmployee and UpdateEmployee (one home, like EmployeeMappings).
+// The business rules shared by CreateEmployee and UpdateEmployee (one home for both).
 public class EmployeeRules(IApplicationDbContext context)
 {
     // Returns null when everything is OK, otherwise the first problem found.

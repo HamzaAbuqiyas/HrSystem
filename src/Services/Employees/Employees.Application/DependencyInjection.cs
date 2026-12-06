@@ -1,6 +1,7 @@
 using Employees.Application.Common.Behaviors;
 using Employees.Application.Employees;
 using FluentValidation;
+using Mapster;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Employees.Application;
@@ -11,6 +12,9 @@ public static class DependencyInjection
     {
         services.AddScoped<EmployeeRules>(); 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+
+        // Mapster: load the special mapping rules (classes that implement IRegister, e.g. EmployeeMappingConfig).
+        TypeAdapterConfig.GlobalSettings.Scan(typeof(DependencyInjection).Assembly);
 
         services.AddMediatR(cfg =>
         {

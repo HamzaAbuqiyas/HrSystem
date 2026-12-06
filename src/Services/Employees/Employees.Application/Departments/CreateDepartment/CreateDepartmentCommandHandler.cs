@@ -1,6 +1,7 @@
 using Employees.Application.Common;
 using Employees.Application.Data;
 using Employees.Domain.Entities;
+using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,6 @@ public class CreateDepartmentCommandHandler(IApplicationDbContext context) : IRe
         context.Departments.Add(department);
         await context.SaveChangesAsync(cancellationToken);
 
-        return OperationResult<DepartmentDto>.Success(new DepartmentDto(department.Id, department.Name));
+        return OperationResult<DepartmentDto>.Success(department.Adapt<DepartmentDto>());
     }
 }

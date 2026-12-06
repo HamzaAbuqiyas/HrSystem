@@ -2,6 +2,7 @@ using Employees.Application.Common;
 using Employees.Application.Data;
 using Employees.Domain.Entities;
 using Employees.Domain.ValueObjects;
+using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,7 +29,7 @@ public class CreateEmployeeCommandHandler(IApplicationDbContext context, Employe
        
         var dto = await context.Employees
             .Where(e => e.Id == employee.Id)
-            .Select(EmployeeMappings.ToDto)
+            .ProjectToType<EmployeeDto>()
             .FirstAsync(cancellationToken);
 
         return OperationResult<EmployeeDto>.Success(dto);

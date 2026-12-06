@@ -1,4 +1,5 @@
 using Employees.Application.Data;
+using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,7 @@ public class GetDepartmentByIdQueryHandler(IApplicationDbContext context) : IReq
     {
         return await context.Departments
             .Where(d => d.Id == request.Id)                  
-            .Select(d => new DepartmentDto(d.Id, d.Name))    
+            .ProjectToType<DepartmentDto>()    
             .FirstOrDefaultAsync(cancellationToken);         
     }
 }

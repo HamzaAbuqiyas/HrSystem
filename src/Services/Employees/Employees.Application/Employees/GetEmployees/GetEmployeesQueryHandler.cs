@@ -1,4 +1,5 @@
 using Employees.Application.Data;
+using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ public class GetEmployeesQueryHandler(IApplicationDbContext context) : IRequestH
 
         return await employees
             .OrderBy(e => e.LastName).ThenBy(e => e.FirstName)
-            .Select(EmployeeMappings.ToDto)
+            .ProjectToType<EmployeeDto>()
             .ToListAsync(cancellationToken);
     }
 }
