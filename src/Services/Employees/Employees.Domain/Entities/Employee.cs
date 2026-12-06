@@ -1,15 +1,19 @@
+using Employees.Domain.Common;
+using Employees.Domain.Events;
 using Employees.Domain.Exceptions;
+using Employees.Domain.ValueObjects;
 using EmailAddress = Employees.Domain.ValueObjects.Email;
 
 namespace Employees.Domain.Entities;
 
-// A "rich" entity: everyone can READ, but only the entity's own methods can CHANGE it.
+// A "rich" entity and an aggregate root (the boss):
+// everyone can READ, but only the entity's own methods can CHANGE it, and it announces what happened.
 // Rules that need the database (email unique, manager exists...) stay in the handlers.
-public class Employee
+public class Employee : AggregateRoot
 {
     public const int NameMaxLength = 100;
 
-    public Guid Id { get; private set; }
+    public EmployeeId Id { get; private set; }
 
     public string FirstName { get; private set; } = string.Empty;
 
@@ -25,7 +29,7 @@ public class Employee
 
     public Department Department { get; private set; } = null!;
 
-    public Guid? ManagerId { get; private set; }
+    public EmployeeId? ManagerId { get; private set; }
 
     public Employee? Manager { get; private set; }
 
@@ -34,14 +38,16 @@ public class Employee
     // For EF Core only. From outside, use Employee.Hire(...).
     private Employee() { }
 
-    public static Employee Hire(string firstName, string lastName, string email, DateOnly hireDate, Guid departmentId, Guid? managerId)
+    public static Employee Hire(string firstName, string lastName, string email, DateOnly hireDate, Guid departmentId, EmployeeId? managerId)
     {
-        var employee = new Employee { Id = Guid.NewGuid() };
+        var employee = new Employee { Id = EmployeeId.New() };
         employee.UpdateDetails(firstName, lastName, email, hireDate, departmentId, managerId);
+
+        employee.AddDomainEvent(new EmployeeHired(employee.Id, employee.Email, employee.DepartmentId)); // 📣
         return employee;
     }
 
-    public void UpdateDetails(string firstName, string lastName, string email, DateOnly hireDate, Guid departmentId, Guid? managerId)
+    public void UpdateDetails(string firstName, string lastName, string email, DateOnly hireDate, Guid departmentId, EmployeeId? managerId)
     {
         if (managerId == Id)
             throw new DomainException("An employee cannot be their own manager.");
@@ -56,7 +62,11 @@ public class Employee
 
     public void Deactivate()
     {
+        if (!IsActive)
+            return; // already inactive: nothing happened, so nothing to announce
+
         IsActive = false;
+        AddDomainEvent(new EmployeeDeactivated(Id)); // 📣
     }
 
     public void Reactivate()

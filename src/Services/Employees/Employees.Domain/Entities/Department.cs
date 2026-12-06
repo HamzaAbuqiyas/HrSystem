@@ -1,9 +1,10 @@
+using Employees.Domain.Common;
 using Employees.Domain.Exceptions;
 
 namespace Employees.Domain.Entities;
 
-// A "rich" entity: everyone can READ, but only the entity's own methods can CHANGE it.
-public class Department
+// A "rich" entity and an aggregate root (the boss): everyone can READ, but only its own methods can CHANGE it.
+public class Department : AggregateRoot
 {
     public const int NameMaxLength = 100;
 

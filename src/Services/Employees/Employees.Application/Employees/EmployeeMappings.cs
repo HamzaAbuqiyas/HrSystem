@@ -10,7 +10,7 @@ public static class EmployeeMappings
 {
     public static readonly Expression<Func<Employee, EmployeeDto>> ToDto = e =>
         new EmployeeDto(
-            e.Id,
+            e.Id.Value,
             e.FirstName,
             e.LastName,
             e.Email,
@@ -18,6 +18,6 @@ public static class EmployeeMappings
             e.IsActive,
             e.DepartmentId,
             e.Department.Name,
-            e.ManagerId,
+            e.ManagerId == null ? null : e.ManagerId.Value.Value,
             e.Manager == null ? null : e.Manager.FirstName + " " + e.Manager.LastName);
 }

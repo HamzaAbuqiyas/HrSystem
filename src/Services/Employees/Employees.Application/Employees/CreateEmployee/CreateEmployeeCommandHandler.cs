@@ -1,6 +1,7 @@
 using Employees.Application.Common;
 using Employees.Application.Data;
 using Employees.Domain.Entities;
+using Employees.Domain.ValueObjects;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,14 +12,15 @@ public class CreateEmployeeCommandHandler(IApplicationDbContext context, Employe
     public async Task<OperationResult<EmployeeDto>> Handle(CreateEmployeeCommand request, CancellationToken cancellationToken)
     {
         var email = request.Email.Trim().ToLowerInvariant();
+        var managerId = EmployeeId.From(request.ManagerId);
 
-        var error = await rules.ValidateAsync(null, email, request.DepartmentId, request.ManagerId, cancellationToken);
+        var error = await rules.ValidateAsync(null, email, request.DepartmentId, managerId, cancellationToken);
 
         if (error is not null) {
             return new OperationResult<EmployeeDto>(error.Status, Error : error.Error);
         }
 
-        var employee = Employee.Hire(request.FirstName, request.LastName, email, request.HireDate, request.DepartmentId, request.ManagerId);
+        var employee = Employee.Hire(request.FirstName, request.LastName, email, request.HireDate, request.DepartmentId, managerId);
 
         context.Employees.Add(employee);
         await context.SaveChangesAsync(cancellationToken);

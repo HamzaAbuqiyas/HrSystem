@@ -1,5 +1,6 @@
 using Employees.Application.Common;
 using Employees.Application.Data;
+using Employees.Domain.ValueObjects;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,9 @@ public class ReactivateEmployeeCommandHandler(IApplicationDbContext context) : I
 {
     public async Task<OperationResult> Handle(ReactivateEmployeeCommand request, CancellationToken cancellationToken)
     {
-        var employee = await context.Employees.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+        var id = new EmployeeId(request.Id);
+
+        var employee = await context.Employees.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         if (employee is null)
             return OperationResult.NotFound($"Employee {request.Id} was not found.");

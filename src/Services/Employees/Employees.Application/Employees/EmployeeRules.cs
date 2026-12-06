@@ -1,5 +1,6 @@
 using Employees.Application.Common;
 using Employees.Application.Data;
+using Employees.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace Employees.Application.Employees;
@@ -9,7 +10,7 @@ public class EmployeeRules(IApplicationDbContext context)
 {
     // Returns null when everything is OK, otherwise the first problem found.
     public async Task<OperationResult?> ValidateAsync(
-        Guid? employeeId, string email, Guid departmentId, Guid? managerId, CancellationToken cancellationToken)
+        EmployeeId? employeeId, string email, Guid departmentId, EmployeeId? managerId, CancellationToken cancellationToken)
     {
         if (await context.Employees.AnyAsync(e => e.Email == email && e.Id != employeeId, cancellationToken))
             return OperationResult.Conflict($"An employee with email '{email}' already exists.");

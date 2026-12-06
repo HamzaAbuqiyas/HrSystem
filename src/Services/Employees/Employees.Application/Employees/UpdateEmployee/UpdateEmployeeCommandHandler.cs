@@ -1,5 +1,6 @@
 using Employees.Application.Common;
 using Employees.Application.Data;
+using Employees.Domain.ValueObjects;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,19 +10,22 @@ public class UpdateEmployeeCommandHandler(IApplicationDbContext context, Employe
 {
     public async Task<OperationResult> Handle(UpdateEmployeeCommand request, CancellationToken cancellationToken)
     {
-        var employee = await context.Employees.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+        var id = new EmployeeId(request.Id);
+        var managerId = EmployeeId.From(request.ManagerId);
+
+        var employee = await context.Employees.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
         if (employee is null)
             return OperationResult.NotFound($"Employee {request.Id} was not found.");
 
         var email = request.Email.Trim().ToLowerInvariant();
 
-        var error = await rules.ValidateAsync(request.Id, email, request.DepartmentId, request.ManagerId, cancellationToken);
+        var error = await rules.ValidateAsync(id, email, request.DepartmentId, managerId, cancellationToken);
 
         if (error is not null)
             return error;
 
-        employee.UpdateDetails(request.FirstName, request.LastName, email, request.HireDate, request.DepartmentId, request.ManagerId);
+        employee.UpdateDetails(request.FirstName, request.LastName, email, request.HireDate, request.DepartmentId, managerId);
 
         await context.SaveChangesAsync(cancellationToken);
 
