@@ -8,12 +8,19 @@ Each phase introduces a small number of new concepts. Finish (and understand) a 
 Build: Employee + Department, CRUD, soft delete, ManagerId self-reference.
 Learn: Clean Architecture layers, EF Core code-first, migrations, entity configurations, SQL Server.
 
-### Phase 2 — DDD + CQRS in Employees 🔨 CURRENT
+### Phase 2 — DDD + CQRS in Employees ✅ DONE
+Done: all Departments + Employees features on MediatR (commands/queries, one folder per feature),
+FluentValidation validators + ValidationBehavior + ValidationExceptionHandler (400),
+`Email` + `EmployeeId` value objects, rich entities (private setters + methods), AggregateRoot,
+domain events (`EmployeeHired`, `EmployeeDeactivated`, recorded only), Mapster for DTO mapping.
 Build: refactor Employees into proper domain model and commands/queries.
 Learn: Tactical DDD (Entities, Value Objects e.g. `Email`/`EmployeeId`, Aggregates, Aggregate Roots),
 domain events, CQRS with MediatR, FluentValidation, validation pipeline behavior, Mapster.
 
-### Phase 3 — Cross-cutting concerns ⏭️ SKIPPED FOR NOW (do later)
+### Phase 3 — Cross-cutting concerns ✅ DONE
+Done: src/BuildingBlocks (ValidationBehavior moved here, LoggingBehavior, global CustomExceptionHandler,
+NotFound/BadRequest exceptions), Employees DomainExceptionHandler (400), one error shape for all 400s,
+/health on Employees (EF Core check) and Leave (PostgreSQL check).
 Build: shared BuildingBlocks project.
 Learn: logging pipeline behavior, global exception handling (ProblemDetails), health checks.
 
@@ -23,7 +30,7 @@ Build: request leave, list my leaves, approve/reject leave.
 Learn: Vertical Slice Architecture with feature folders, Minimal APIs, Carter,
 Marten as a document DB on PostgreSQL. Compare consciously with Clean Architecture in Employees.
 
-### Phase 5 — Docker
+### Phase 5 — Docker 🔨 CURRENT
 Build: Dockerfile per service, docker-compose with SQL Server + PostgreSQL.
 Learn: images vs containers, multi-container setup, networks, environment variable overrides,
 auto-migrating the database on startup.

@@ -9,11 +9,10 @@ It has TWO goals, both equally important:
 The full phase plan is in @docs/ROADMAP.md. My notes are in docs/LEARNING.md.
 
 ## Current phase
-Phase 2 — DDD + CQRS in Employees (see ROADMAP).
-Phases 1 and 4 are done.
-Phase 2 is split into small parts: 1) CQRS + MediatR ✅, 2) FluentValidation 🔨, 3) Value Objects / Aggregates, 4) Mapster.
-Plan (my choice): finish part 2, then do Phase 3 (error handling + logging), then come back
-to Phase 2 parts 3 and 4.
+Phase 5 — Docker (see ROADMAP).
+Phases 1, 2, 3 and 4 are done.
+Repetition work (patterns I already learned): Claude implements it fast with a short summary;
+I practice those patterns in the course. New concepts: explain first, plan, wait for my approval.
 Do NOT implement anything from later phases, even if it seems useful. If you think something
 from a later phase is needed, tell me instead of doing it.
 
