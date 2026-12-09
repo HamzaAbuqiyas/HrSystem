@@ -1,3 +1,4 @@
+# From Visual Studio: 5210.  Running in Docker (docker compose up): use http://localhost:6001
 @host = http://localhost:5210
 # After creating a department / employee, paste its id here:
 @departmentId = 00000000-0000-0000-0000-000000000000

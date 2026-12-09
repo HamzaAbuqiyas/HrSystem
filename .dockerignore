@@ -1,0 +1,16 @@
+# Files Docker must NOT copy into the images (like .gitignore, but for Docker).
+# Smaller + faster builds, and no local build output or secrets inside an image.
+
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/*.user
+**/node_modules/
+.git/
+.env
+docs/
+web/
+tests/
+**/Dockerfile
+docker-compose*.yml

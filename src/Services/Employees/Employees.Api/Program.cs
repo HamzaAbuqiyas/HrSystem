@@ -35,6 +35,13 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
+// Docker turns this on (Database__MigrateOnStartup=true): the container's database starts empty.
+// Running from Visual Studio, it stays off, so your local database is never changed by surprise.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await app.Services.MigrateDatabaseAsync();
+}
+
 app.UseExceptionHandler(); // first, so it catches errors from everything after it
 
 if (app.Environment.IsDevelopment())

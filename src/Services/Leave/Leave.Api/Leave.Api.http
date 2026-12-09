@@ -1,3 +1,4 @@
+# From Visual Studio: 5244.  Running in Docker (docker compose up): use http://localhost:6002
 @host = http://localhost:5244
 
 ###

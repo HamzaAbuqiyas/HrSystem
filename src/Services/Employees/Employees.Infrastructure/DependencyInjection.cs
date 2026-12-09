@@ -23,4 +23,12 @@ public static class DependencyInjection
         return services;
     }
 
+    // Creates/updates the tables by running the EF Core migrations.
+    // Used in Docker, where the database starts EMPTY.
+    public static async Task MigrateDatabaseAsync(this IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await context.Database.MigrateAsync();
+    }
 }
