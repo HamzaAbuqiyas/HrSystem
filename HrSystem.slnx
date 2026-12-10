@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks.Messaging/">
+    <Project Path="src/BuildingBlocks.Messaging/BuildingBlocks.Messaging.csproj" />
+  </Folder>
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/BuildingBlocks.csproj" />
   </Folder>
@@ -15,5 +18,8 @@
   </Folder>
   <Folder Name="/src/Services/LeavePolicy/">
     <Project Path="src/Services/LeavePolicy/LeavePolicy.Grpc/LeavePolicy.Grpc.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Notifications/">
+    <Project Path="src/Services/Notifications/Notifications.Worker/Notifications.Worker.csproj" />
   </Folder>
 </Solution>

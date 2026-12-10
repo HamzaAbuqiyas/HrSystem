@@ -3,9 +3,15 @@
 # Stop everything:   docker compose down        (the data stays in the volumes)
 # Passwords come from the .env file (never in git). See .env.example.
 
+# Shared settings (a YAML "anchor": written once, reused with <<: *message-broker).
+x-message-broker: &message-broker
+  MessageBroker__Host: "amqp://rabbitmq:5672"
+  MessageBroker__UserName: "hrsystem"
+  MessageBroker__Password: ${RABBITMQ_PASSWORD}
+
 services:
 
-  # ---------- Databases ----------
+  # ---------- Databases and infrastructure ----------
 
   employees-db:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -41,6 +47,22 @@ services:
       timeout: 5s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:4-management   # "-management" = with the web UI
+    container_name: rabbitmq
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: hrsystem
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "5672:5672"          # AMQP: the services talk to RabbitMQ here
+      - "15672:15672"        # web UI: http://localhost:15672 (user hrsystem, password in .env)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
   # ---------- APIs ----------
 
   employees-api:
@@ -53,10 +75,13 @@ services:
       # Inside Docker, the database is reached by its SERVICE NAME (employees-db), not localhost.
       ConnectionStrings__EmployeesDb: "Server=employees-db,1433;Database=EmployeesDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
       Database__MigrateOnStartup: "true"   # create/update the tables when the API starts
+      <<: *message-broker
     ports:
       - "6001:8080"
     depends_on:
       employees-db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   leave-api:
@@ -68,6 +93,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       GrpcSettings__LeavePolicyUrl: "http://leavepolicy-grpc:8080"
+      <<: *message-broker
     ports:
       - "6002:8080"
     depends_on:
@@ -75,6 +101,8 @@ services:
         condition: service_healthy
       leavepolicy-grpc:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   leavepolicy-grpc:
     build:
@@ -88,6 +116,21 @@ services:
       - "6003:8080"          # gRPC (HTTP/2). Only Leave calls it; exposed for testing.
     volumes:
       - leavepolicy-data:/app/data
+
+  # ---------- Workers ----------
+
+  notifications-worker:
+    build:
+      context: .
+      dockerfile: src/Services/Notifications/Notifications.Worker/Dockerfile
+    container_name: notifications-worker
+    environment:
+      DOTNET_ENVIRONMENT: Development
+      ApiSettings__EmployeesUrl: "http://employees-api:8080"
+      <<: *message-broker
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
 volumes:
   employees-db-data:
