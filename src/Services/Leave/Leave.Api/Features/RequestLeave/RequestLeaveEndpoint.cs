@@ -36,6 +36,11 @@ public class RequestLeaveEndpoint : ICarterModule
                 return Results.BadRequest(answer.Message);
             }
 
+            if (answer.Outcome == RequestLeaveOutcome.PolicyUnavailable)
+            {
+                return Results.Problem(answer.Message, statusCode: StatusCodes.Status503ServiceUnavailable);
+            }
+
             // 201 + where to find it + the new leave
             return Results.Created($"/api/leaves/{answer.Leave!.Id}", answer.Leave);
         });

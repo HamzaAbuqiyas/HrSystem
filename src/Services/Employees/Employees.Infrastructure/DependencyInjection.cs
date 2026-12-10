@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MassTransit;
 
 namespace Employees.Infrastructure;
 
@@ -30,6 +31,19 @@ public static class DependencyInjection
         services.AddHealthChecks().AddDbContextCheck<ApplicationDbContext>();
 
         return services;
+    }
+
+    // Transactional OUTBOX: IPublishEndpoint.Publish(...) no longer sends to RabbitMQ directly.
+    // It adds a row to OutboxMessage, saved by the SAME SaveChanges as the employee (all or nothing).
+    // A background delivery service then sends the rows to RabbitMQ, and retries while RabbitMQ is down.
+    public static void AddEmployeesOutbox(this IBusRegistrationConfigurator bus)
+    {
+        bus.AddEntityFrameworkOutbox<ApplicationDbContext>(outbox =>
+        {
+            outbox.UseSqlServer();
+            outbox.UseBusOutbox();
+            outbox.QueryDelay = TimeSpan.FromSeconds(1); // how often to look for messages to send
+        });
     }
 
     // Creates/updates the tables by running the EF Core migrations.

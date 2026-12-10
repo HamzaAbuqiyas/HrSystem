@@ -7,7 +7,8 @@ public enum RequestLeaveOutcome
     Created,
     InvalidDates,
     Overlap,
-    NotEnoughDays
+    NotEnoughDays,
+    PolicyUnavailable
 }
 
 

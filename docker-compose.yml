@@ -196,9 +196,12 @@ services:
       ApiSettings__IdentityUrl: "http://identity-api:8080"
       ServiceAccount__Email: "notifications@hrsystem.local"
       ServiceAccount__Password: ${NOTIFICATIONS_PASSWORD}
+      ConnectionStrings__Redis: "redis:6379"
       <<: *message-broker
     depends_on:
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
 volumes:

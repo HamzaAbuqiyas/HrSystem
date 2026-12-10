@@ -35,8 +35,11 @@ builder.Services.AddScoped<CancelLeaveHandler>();
 
 // gRPC client for the LeavePolicy service (generated from leavepolicy.proto).
 // The factory manages the connection, like AddHttpClient does for REST.
+// Polly (standard resilience handler): timeout per try, RETRY with backoff on network errors,
+// CIRCUIT BREAKER (stop calling a service that keeps failing, give it time to recover), total timeout.
 builder.Services.AddGrpcClient<LeavePolicy.Grpc.LeavePolicyProtoService.LeavePolicyProtoServiceClient>(options =>
-    options.Address = new Uri(builder.Configuration["GrpcSettings:LeavePolicyUrl"]!));
+    options.Address = new Uri(builder.Configuration["GrpcSettings:LeavePolicyUrl"]!))
+    .AddStandardResilienceHandler();
 
 // RabbitMQ through MassTransit: the handlers publish integration events.
 builder.Services.AddMessageBroker(builder.Configuration);

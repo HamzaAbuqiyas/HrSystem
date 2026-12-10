@@ -1,4 +1,5 @@
 using BuildingBlocks.Messaging.Events;
+using Grpc.Core;
 using Leave.Api.Domain;
 using LeavePolicy.Grpc;
 using Marten;
@@ -76,9 +77,19 @@ public class RequestLeaveHandler
 
         // gRPC call to the LeavePolicy service: "how many days per year for this type?"
         // It looks like a normal method call, but it travels over the network (HTTP/2 + Protobuf).
-        var entitlement = await _leavePolicy.GetEntitlementAsync(
-            new GetEntitlementRequest { LeaveType = request.Type.ToString() },
-            cancellationToken: cancellationToken);
+        EntitlementModel entitlement;
+        try
+        {
+            entitlement = await _leavePolicy.GetEntitlementAsync(
+                new GetEntitlementRequest { LeaveType = request.Type.ToString() },
+                cancellationToken: cancellationToken);
+        }
+        catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded or StatusCode.Internal)
+        {
+            // Polly already retried. LeavePolicy is still down: say "try later" (503), don't crash (500).
+            return new RequestLeaveResult(RequestLeaveOutcome.PolicyUnavailable,
+                Message: "The leave policy service is unavailable. Please try again in a moment.");
+        }
 
         var requestedDays = request.EndDate.DayNumber - request.StartDate.DayNumber + 1;
         var usedDays = await UsedDaysAsync(request, cancellationToken);

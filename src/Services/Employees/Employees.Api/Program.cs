@@ -29,8 +29,8 @@ builder.Services.AddControllers()
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
 
-// RabbitMQ through MassTransit: lets the event handlers publish integration events.
-builder.Services.AddMessageBroker(builder.Configuration);
+// RabbitMQ through MassTransit + the EF Core Outbox (events are saved with the data, then sent).
+builder.Services.AddMessageBroker(builder.Configuration, configure: bus => bus.AddEmployeesOutbox());
 
 // JWT from the Identity service: who are you (authentication) + what can you do (authorization).
 builder.Services.AddJwtAuthentication(builder.Configuration);

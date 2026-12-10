@@ -84,7 +84,12 @@ rate limiting with FixedWindowLimiter, auth at the gateway.
 
 ## Part D — Reliability and observability
 
-### Phase 12 — Resilience and consistency
+### Phase 12 — Resilience and consistency ✅ DONE
+Done: Polly via AddStandardResilienceHandler on the gRPC client (Leave -> 503 when LeavePolicy stays down) and the
+Refit clients (Notifications). MassTransit EF Core Outbox in Employees (tested: employee saved while RabbitMQ was down,
+event delivered when it came back). Message retry (1s, 3s, 5s) for all consumers. Idempotent consumers in
+Notifications: a consume filter + Redis SET NX on the event Id (tested: same event twice -> one email).
+Note: Leave (Marten) still publishes directly after saving: no MassTransit outbox for Marten.
 Learn: Polly (retry, timeout, circuit breaker) on HTTP/gRPC calls, Outbox pattern with MassTransit + EF Core,
 idempotent consumers (handle duplicate messages).
 
