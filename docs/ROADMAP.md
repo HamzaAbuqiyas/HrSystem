@@ -74,7 +74,10 @@ Notifications gets a service token through a DelegatingHandler.
 Build: register/login, JWT with roles (Admin / Manager / Employee), protect all services.
 Learn: authentication vs authorization, JWT structure, role/policy-based authorization.
 
-### Phase 11 — YARP API Gateway
+### Phase 11 — YARP API Gateway ✅ DONE
+Done: src/ApiGateways/YarpApiGateway on http://localhost:8000 (the only exposed API port in Docker).
+Routes /api/auth, employees, departments, leaves, attendance -> 4 clusters; /health/{service} with a PathSet transform;
+JWT checked at the gateway (anonymous only for /api/auth); FixedWindow rate limit 100 req / 10 s per IP -> 429.
 Build: single entry point for all services.
 Learn: gateway routing pattern, routes/clusters/transforms/destinations,
 rate limiting with FixedWindowLimiter, auth at the gateway.

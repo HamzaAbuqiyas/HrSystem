@@ -1,0 +1,31 @@
+# From Visual Studio: 5270.  Running in Docker: use the gateway http://localhost:8000
+@host = http://localhost:5270
+
+### Login (admin). The admin password is ADMIN_PASSWORD in your .env file (or your User Secrets).
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@hrsystem.local", "password": "type-it-here-do-not-commit" }
+
+### Who am I?
+@token = paste-your-token-here
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Create a login for an employee (Admin)
+POST {{host}}/api/auth/register
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "email": "someone@hrsystem.com", "password": "Passw0rd!x", "employeeId": "00000000-0000-0000-0000-000000000000" }
+
+### All users (Admin)
+GET {{host}}/api/auth/users
+Authorization: Bearer {{token}}
+
+### Make a user Manager (Admin)
+POST {{host}}/api/auth/users/USER-ID-HERE/roles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "role": "Manager" }

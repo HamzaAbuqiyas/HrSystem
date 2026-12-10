@@ -1,4 +1,6 @@
-# From Visual Studio: 5210.  Running in Docker (docker compose up): use http://localhost:6001
+# From Visual Studio: 5210.  Running in Docker: use the gateway http://localhost:8000
+# Get a token first: POST /api/auth/login (see Identity.Api.http) and paste the accessToken here.
+@token = paste-your-token-here
 @host = http://localhost:5210
 # After creating a department / employee, paste its id here:
 @departmentId = 00000000-0000-0000-0000-000000000000
@@ -8,38 +10,47 @@
 
 ### Get all departments
 GET {{host}}/api/departments
+Authorization: Bearer {{token}}
 
 ### Get one department
 GET {{host}}/api/departments/{{departmentId}}
+Authorization: Bearer {{token}}
 
 ### Create a department
 POST {{host}}/api/departments
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Finance" }
 
 ### Rename a department
 PUT {{host}}/api/departments/{{departmentId}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Finance & Accounting" }
 
 ### Delete a department (409 if it still has employees)
 DELETE {{host}}/api/departments/{{departmentId}}
+Authorization: Bearer {{token}}
 
 ### ---------- Employees ----------
 
 ### Get active employees
 GET {{host}}/api/employees
+Authorization: Bearer {{token}}
 
 ### Get all employees, including deactivated ones
 GET {{host}}/api/employees?includeInactive=true
+Authorization: Bearer {{token}}
 
 ### Get one employee
 GET {{host}}/api/employees/{{employeeId}}
+Authorization: Bearer {{token}}
 
 ### Create an employee (managerId can be null)
 POST {{host}}/api/employees
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -53,6 +64,7 @@ Content-Type: application/json
 
 ### Update an employee
 PUT {{host}}/api/employees/{{employeeId}}
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -66,6 +78,8 @@ Content-Type: application/json
 
 ### Deactivate an employee (soft delete)
 DELETE {{host}}/api/employees/{{employeeId}}
+Authorization: Bearer {{token}}
 
 ### Reactivate an employee
 POST {{host}}/api/employees/{{employeeId}}/reactivate
+Authorization: Bearer {{token}}

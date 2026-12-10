@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/" />
+  <Folder Name="/src/ApiGateways/">
+    <Project Path="src/ApiGateways/YarpApiGateway/YarpApiGateway.csproj" />
+  </Folder>
   <Folder Name="/src/BuildingBlocks.Messaging/">
     <Project Path="src/BuildingBlocks.Messaging/BuildingBlocks.Messaging.csproj" />
   </Folder>

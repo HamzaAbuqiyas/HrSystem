@@ -1,24 +1,31 @@
-# From Visual Studio: 5260.  Running in Docker (docker compose up): use http://localhost:6004
+# From Visual Studio: 5260.  Running in Docker: use the gateway http://localhost:8000
+# Get a token first: POST /api/auth/login (see Identity.Api.http) and paste the accessToken here.
+@token = paste-your-token-here
 @host = http://localhost:5260
 @employeeId = 00000000-0000-0000-0000-000000000001
 
 ### Check in
 POST {{host}}/api/attendance/check-in
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "employeeId": "{{employeeId}}" }
 
 ### Check out
 POST {{host}}/api/attendance/check-out
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "employeeId": "{{employeeId}}" }
 
 ### Today (everyone) - the 2nd call is served from Redis
 GET {{host}}/api/attendance/today
+Authorization: Bearer {{token}}
 
 ### One employee today
 GET {{host}}/api/attendance/employees/{{employeeId}}/today
+Authorization: Bearer {{token}}
 
 ### History
 GET {{host}}/api/attendance/employees/{{employeeId}}?from=2026-01-01&to=2027-12-31
+Authorization: Bearer {{token}}

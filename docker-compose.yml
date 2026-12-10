@@ -92,8 +92,6 @@ services:
       ConnectionStrings__EmployeesDb: "Server=employees-db,1433;Database=EmployeesDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
       Database__MigrateOnStartup: "true"   # create/update the tables when the API starts
       <<: [*message-broker, *jwt]
-    ports:
-      - "6001:8080"
     depends_on:
       employees-db:
         condition: service_healthy
@@ -110,8 +108,6 @@ services:
       ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       GrpcSettings__LeavePolicyUrl: "http://leavepolicy-grpc:8080"
       <<: [*message-broker, *jwt]
-    ports:
-      - "6002:8080"
     depends_on:
       leave-db:
         condition: service_healthy
@@ -128,8 +124,6 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__LeavePolicyDb: "Data Source=/app/data/leavepolicy.db"
-    ports:
-      - "6003:8080"          # gRPC (HTTP/2). Only Leave calls it; exposed for testing.
     volumes:
       - leavepolicy-data:/app/data
 
@@ -145,8 +139,6 @@ services:
       ConnectionStrings__Redis: "redis:6379"
       Database__MigrateOnStartup: "true"
       <<: *jwt
-    ports:
-      - "6004:8080"
     depends_on:
       leave-db:
         condition: service_healthy
@@ -165,11 +157,31 @@ services:
       Seed__AdminPassword: ${ADMIN_PASSWORD}
       Seed__NotificationsPassword: ${NOTIFICATIONS_PASSWORD}
       <<: *jwt
-    ports:
-      - "6005:8080"
     depends_on:
       employees-db:
         condition: service_healthy
+
+  # ---------- Gateway: the ONLY door from outside (the APIs above have no "ports") ----------
+
+  yarp-gateway:
+    build:
+      context: .
+      dockerfile: src/ApiGateways/YarpApiGateway/Dockerfile
+    container_name: yarp-gateway
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ReverseProxy__Clusters__identity__Destinations__d1__Address: "http://identity-api:8080"
+      ReverseProxy__Clusters__employees__Destinations__d1__Address: "http://employees-api:8080"
+      ReverseProxy__Clusters__leave__Destinations__d1__Address: "http://leave-api:8080"
+      ReverseProxy__Clusters__attendance__Destinations__d1__Address: "http://attendance-api:8080"
+      <<: *jwt
+    ports:
+      - "8000:8080"          # http://localhost:8000 = the whole HrSystem API
+    depends_on:
+      - identity-api
+      - employees-api
+      - leave-api
+      - attendance-api
 
   # ---------- Workers ----------
 

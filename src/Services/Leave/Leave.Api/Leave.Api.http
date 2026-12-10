@@ -1,4 +1,33 @@
-# From Visual Studio: 5244.  Running in Docker (docker compose up): use http://localhost:6002
+# From Visual Studio: 5244.  Running in Docker: use the gateway http://localhost:8000
+# Get a token first: POST /api/auth/login (see Identity.Api.http) and paste the accessToken here.
+@token = paste-your-token-here
 @host = http://localhost:5244
+@employeeId = 00000000-0000-0000-0000-000000000000
+@leaveId = 00000000-0000-0000-0000-000000000000
 
-###
+### Request a leave (an Employee can only ask for themself)
+POST {{host}}/api/leaves
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "employeeId": "{{employeeId}}", "type": "Annual", "reason": "Family trip", "startDate": "2027-01-10", "endDate": "2027-01-14" }
+
+### History of one employee
+GET {{host}}/api/leaves?employeeId={{employeeId}}
+Authorization: Bearer {{token}}
+
+### One leave
+GET {{host}}/api/leaves/{{leaveId}}
+Authorization: Bearer {{token}}
+
+### Approve (Manager or Admin)
+POST {{host}}/api/leaves/{{leaveId}}/approve
+Authorization: Bearer {{token}}
+
+### Reject (Manager or Admin)
+POST {{host}}/api/leaves/{{leaveId}}/reject
+Authorization: Bearer {{token}}
+
+### Cancel
+POST {{host}}/api/leaves/{{leaveId}}/cancel
+Authorization: Bearer {{token}}
