@@ -107,7 +107,11 @@ Leave.IntegrationTests (5): WebApplicationFactory + Testcontainers (SQL Server /
 MassTransit test harness instead of RabbitMQ, a fake gRPC client for LeavePolicy. Run: dotnet test HrSystem.slnx
 Unit tests for Domain/Application, integration tests for key endpoints (Testcontainers).
 
-### Phase 15 — Angular frontend
+### Phase 15 — Angular frontend ✅ DONE
+Done: web/hr-ui (Angular 22, standalone + zoneless + signals, lazy routes): login, dashboard (check-in/out, leave stats),
+employees (admin: hire, new department, deactivate), leave (request + history + cancel), manager approvals.
+JWT interceptor + guards. Dev: ng serve proxies /api to the gateway. Docker: nginx on http://localhost:4200 proxies /api.
+Tested end to end in a headless browser (employee requests -> manager approves -> emails sent).
 Login, dashboard, employees list, request leave, manager approval screen. Calls the gateway only.
 
 ### Phase 16 — CI and presentation

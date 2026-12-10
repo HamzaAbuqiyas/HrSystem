@@ -1,0 +1,12 @@
+import { Routes } from '@angular/router';
+import { authGuard, managerGuard } from './core/auth.guard';
+
+// Each page is loaded only when it is opened (lazy loading).
+export const routes: Routes = [
+  { path: 'login', loadComponent: () => import('./pages/login').then(m => m.LoginPage) },
+  { path: '', canActivate: [authGuard], loadComponent: () => import('./pages/dashboard').then(m => m.DashboardPage) },
+  { path: 'employees', canActivate: [authGuard], loadComponent: () => import('./pages/employees').then(m => m.EmployeesPage) },
+  { path: 'leaves', canActivate: [authGuard], loadComponent: () => import('./pages/leaves').then(m => m.LeavesPage) },
+  { path: 'approvals', canActivate: [authGuard, managerGuard], loadComponent: () => import('./pages/approvals').then(m => m.ApprovalsPage) },
+  { path: '**', redirectTo: '' },
+];

@@ -10,7 +10,8 @@
 .git/
 .env
 docs/
-web/
+**/dist/
+**/.angular/
 tests/
 **/Dockerfile
 docker-compose*.yml

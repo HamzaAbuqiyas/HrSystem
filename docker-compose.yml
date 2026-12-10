@@ -199,6 +199,18 @@ services:
       - leave-api
       - attendance-api
 
+  # ---------- Front end ----------
+
+  hr-ui:
+    build:
+      context: .
+      dockerfile: web/hr-ui/Dockerfile
+    container_name: hr-ui
+    ports:
+      - "4200:8080"          # http://localhost:4200 = the Angular app (it calls /api -> the gateway)
+    depends_on:
+      - yarp-gateway
+
   # ---------- Workers ----------
 
   notifications-worker:
