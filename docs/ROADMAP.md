@@ -57,7 +57,9 @@ Build: worker that consumes events and "sends" notifications (log/email stub).
 Fetches employee email from Employees REST API using Refit.
 Learn: consumers, Refit + HttpClientFactory, a service nobody calls directly.
 
-### Phase 9 — Attendance Service + Redis
+### Phase 9 — Attendance Service + Redis ✅ DONE
+Done: Attendance.Api (Minimal APIs, EF Core + PostgreSQL attendancedb), check-in / check-out / today / history,
+CachedAttendanceRepository decorator (Scrutor Decorate) doing cache-aside in Redis + invalidation on writes.
 Build: check-in / check-out, today's attendance.
 Learn: Redis distributed cache, Cache-aside, Proxy and Decorator patterns (cached repository decorator).
 

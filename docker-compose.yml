@@ -63,6 +63,17 @@ services:
       timeout: 10s
       retries: 10
 
+  redis:
+    image: redis:8-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   # ---------- APIs ----------
 
   employees-api:
@@ -116,6 +127,25 @@ services:
       - "6003:8080"          # gRPC (HTTP/2). Only Leave calls it; exposed for testing.
     volumes:
       - leavepolicy-data:/app/data
+
+  attendance-api:
+    build:
+      context: .
+      dockerfile: src/Services/Attendance/Attendance.Api/Dockerfile
+    container_name: attendance-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # Its OWN database (attendancedb), on the same PostgreSQL server as Leave to save memory.
+      ConnectionStrings__AttendanceDb: "Host=leave-db;Port=5432;Database=attendancedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__Redis: "redis:6379"
+      Database__MigrateOnStartup: "true"
+    ports:
+      - "6004:8080"
+    depends_on:
+      leave-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   # ---------- Workers ----------
 

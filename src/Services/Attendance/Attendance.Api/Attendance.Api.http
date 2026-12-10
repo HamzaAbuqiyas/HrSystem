@@ -1,0 +1,24 @@
+# From Visual Studio: 5260.  Running in Docker (docker compose up): use http://localhost:6004
+@host = http://localhost:5260
+@employeeId = 00000000-0000-0000-0000-000000000001
+
+### Check in
+POST {{host}}/api/attendance/check-in
+Content-Type: application/json
+
+{ "employeeId": "{{employeeId}}" }
+
+### Check out
+POST {{host}}/api/attendance/check-out
+Content-Type: application/json
+
+{ "employeeId": "{{employeeId}}" }
+
+### Today (everyone) - the 2nd call is served from Redis
+GET {{host}}/api/attendance/today
+
+### One employee today
+GET {{host}}/api/attendance/employees/{{employeeId}}/today
+
+### History
+GET {{host}}/api/attendance/employees/{{employeeId}}?from=2026-01-01&to=2027-12-31
