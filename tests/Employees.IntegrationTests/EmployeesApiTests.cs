@@ -60,7 +60,7 @@ public class EmployeesApiTests(EmployeesApiFactory factory) : IClassFixture<Empl
 
         var response = await admin.PostAsJsonAsync("/api/employees", new
         {
-            firstName = "Lina", lastName = "Saleh", email, hireDate = "2025-01-15", departmentId = department.Id, managerId = (Guid?)null
+            firstName = "Lina", lastName = "Saleh", email, hireDate = "2025-01-15", departmentId = department.Id, managerId = (Guid?)null, jobTitle = "Developer", monthlySalary = 1500m
         }, Ct);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -95,12 +95,69 @@ public class EmployeesApiTests(EmployeesApiFactory factory) : IClassFixture<Empl
     {
         var admin = ClientAs("Admin");
         var department = await CreateDepartmentAsync(admin);
-        var body = new { firstName = "A", lastName = "B", email = $"dup.{Guid.NewGuid():N}@hrsystem.com", hireDate = "2025-01-15", departmentId = department.Id };
+        var body = new { firstName = "A", lastName = "B", email = $"dup.{Guid.NewGuid():N}@hrsystem.com", hireDate = "2025-01-15", departmentId = department.Id, jobTitle = "Dev", monthlySalary = 1000m };
 
         var first = await admin.PostAsJsonAsync("/api/employees", body, Ct);
         var second = await admin.PostAsJsonAsync("/api/employees", body, Ct);
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+    }
+}
+
+public class EmployeeProfileTests(EmployeesApiFactory factory) : IClassFixture<EmployeesApiFactory>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private HttpClient ClientAs(string role, Guid? employeeId = null)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestJwt.Create(role, employeeId));
+        return client;
+    }
+
+    private async Task<(Guid DepartmentId, EmployeeDto Boss, EmployeeDto Report)> HireBossAndReportAsync()
+    {
+        var admin = ClientAs("Admin");
+        var department = (await (await admin.PostAsJsonAsync("/api/departments", new { name = $"Org {Guid.NewGuid():N}"[..20] }, Ct))
+            .Content.ReadFromJsonAsync<DepartmentDto>(Ct))!;
+
+        async Task<EmployeeDto> Hire(string first, Guid? managerId) =>
+            (await (await admin.PostAsJsonAsync("/api/employees", new
+            {
+                firstName = first, lastName = "Test", email = $"{first}.{Guid.NewGuid():N}@hrsystem.com", hireDate = "2025-01-15",
+                departmentId = department.Id, managerId, jobTitle = first == "Boss" ? "Team Lead" : "Developer", monthlySalary = 2500m
+            }, Ct)).Content.ReadFromJsonAsync<EmployeeDto>(Ct))!;
+
+        var boss = await Hire("Boss", null);
+        var report = await Hire("Report", boss.Id);
+        return (department.Id, boss, report);
+    }
+
+    [Fact]
+    public async Task Salary_IsHiddenFromOtherEmployees_ButVisibleToSelfAndAdmin()
+    {
+        var (_, boss, report) = await HireBossAndReportAsync();
+
+        var asColleague = await ClientAs("Employee", Guid.NewGuid()).GetFromJsonAsync<EmployeeDto>($"/api/employees/{report.Id}", Ct);
+        var asSelf = await ClientAs("Employee", report.Id).GetFromJsonAsync<EmployeeDto>($"/api/employees/{report.Id}", Ct);
+        var asAdmin = await ClientAs("Admin").GetFromJsonAsync<EmployeeDto>($"/api/employees/{report.Id}", Ct);
+
+        Assert.Null(asColleague!.MonthlySalary);
+        Assert.Equal(2500m, asSelf!.MonthlySalary);
+        Assert.Equal(2500m, asAdmin!.MonthlySalary);
+        Assert.Equal("Developer", asColleague.JobTitle);
+    }
+
+    [Fact]
+    public async Task OrgChart_PutsReportsUnderTheirManager()
+    {
+        var (_, boss, report) = await HireBossAndReportAsync();
+
+        var roots = await ClientAs("Employee").GetFromJsonAsync<List<OrgChartNode>>("/api/employees/org-chart", Ct);
+
+        var bossNode = Assert.Single(roots!, n => n.Id == boss.Id);
+        Assert.Contains(bossNode.Reports, r => r.Id == report.Id);
+        Assert.DoesNotContain(roots!, n => n.Id == report.Id);
     }
 }

@@ -12,5 +12,8 @@ public class CreateEmployeeCommandValidator : AbstractValidator<CreateEmployeeCo
         RuleFor(c => c.Email).NotEmpty().EmailAddress().MaximumLength(200);
         RuleFor(c => c.HireDate).NotEmpty();
         RuleFor(c => c.DepartmentId).NotEmpty();
+        RuleFor(c => c.JobTitle).NotEmpty().MaximumLength(100);
+        RuleFor(c => c.MonthlySalary).InclusiveBetween(0, 1_000_000);
+        RuleFor(c => c.PhoneNumber).MaximumLength(30);
     }
 }

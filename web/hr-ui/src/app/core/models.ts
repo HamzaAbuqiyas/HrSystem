@@ -23,6 +23,31 @@ export interface Employee {
   departmentName: string;
   managerId: string | null;
   managerName: string | null;
+  jobTitle: string;
+  phoneNumber: string | null;
+  dateOfBirth: string | null;
+  monthlySalary: number | null; // null when you are not allowed to see it
+}
+
+export interface EmployeeForm {
+  firstName: string;
+  lastName: string;
+  email: string;
+  hireDate: string;
+  departmentId: string;
+  managerId: string | null;
+  jobTitle: string;
+  monthlySalary: number;
+  phoneNumber: string | null;
+  dateOfBirth: string | null;
+}
+
+export interface OrgChartNode {
+  id: string;
+  name: string;
+  jobTitle: string;
+  departmentName: string;
+  reports: OrgChartNode[];
 }
 
 export type LeaveType = 'Annual' | 'Sick' | 'Unpaid';

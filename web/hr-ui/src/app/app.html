@@ -4,10 +4,13 @@
     <nav>
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
       <a routerLink="/employees" routerLinkActive="active">Employees</a>
+      <a routerLink="/org-chart" routerLinkActive="active">Org chart</a>
       <a routerLink="/leaves" routerLinkActive="active">Leave</a>
       @if (auth.isManagerOrAdmin()) { <a routerLink="/approvals" routerLinkActive="active">Approvals</a> }
     </nav>
-    <span class="user">{{ auth.user()?.email }} <button class="small" (click)="auth.logout()">Log out</button></span>
+    <span class="user">
+      @if (auth.user()?.employeeId; as me) { <a [routerLink]="['/employees', me]">My profile</a> }
+      {{ auth.user()?.email }} <button class="small" (click)="auth.logout()">Log out</button></span>
   </header>
 }
 <main>

@@ -35,19 +35,35 @@ public class Employee : AggregateRoot
 
     public ICollection<Employee> DirectReports { get; private set; } = new List<Employee>();
 
+    // Profile
+    public string JobTitle { get; private set; } = string.Empty;
+
+    public string? PhoneNumber { get; private set; }
+
+    public DateOnly? DateOfBirth { get; private set; }
+
+    // Gross salary per month. Only Admin, the Payroll service and the employee themself can see it.
+    public decimal MonthlySalary { get; private set; }
+
     // For EF Core only. From outside, use Employee.Hire(...).
     private Employee() { }
 
-    public static Employee Hire(string firstName, string lastName, string email, DateOnly hireDate, Guid departmentId, EmployeeId? managerId)
+    public const int JobTitleMaxLength = 100;
+    public const decimal MaxMonthlySalary = 1_000_000m;
+    public const int MinimumAge = 16;
+
+    public static Employee Hire(string firstName, string lastName, string email, DateOnly hireDate, Guid departmentId, EmployeeId? managerId,
+        string jobTitle, decimal monthlySalary, string? phoneNumber = null, DateOnly? dateOfBirth = null)
     {
         var employee = new Employee { Id = EmployeeId.New() };
-        employee.UpdateDetails(firstName, lastName, email, hireDate, departmentId, managerId);
+        employee.UpdateDetails(firstName, lastName, email, hireDate, departmentId, managerId, jobTitle, monthlySalary, phoneNumber, dateOfBirth);
 
         employee.AddDomainEvent(new EmployeeHired(employee.Id, employee.FirstName, employee.LastName, employee.Email, employee.DepartmentId)); // 📣
         return employee;
     }
 
-    public void UpdateDetails(string firstName, string lastName, string email, DateOnly hireDate, Guid departmentId, EmployeeId? managerId)
+    public void UpdateDetails(string firstName, string lastName, string email, DateOnly hireDate, Guid departmentId, EmployeeId? managerId,
+        string jobTitle, decimal monthlySalary, string? phoneNumber = null, DateOnly? dateOfBirth = null)
     {
         if (managerId == Id)
             throw new DomainException("An employee cannot be their own manager.");
@@ -58,6 +74,21 @@ public class Employee : AggregateRoot
         HireDate = hireDate;
         DepartmentId = departmentId;
         ManagerId = managerId;
+
+        JobTitle = CleanName(jobTitle, "Job title");
+
+        if (monthlySalary < 0 || monthlySalary > MaxMonthlySalary)
+            throw new DomainException($"Monthly salary must be between 0 and {MaxMonthlySalary:N0}.");
+        MonthlySalary = decimal.Round(monthlySalary, 2);
+
+        PhoneNumber = string.IsNullOrWhiteSpace(phoneNumber) ? null : phoneNumber.Trim();
+        if (PhoneNumber is { Length: > 30 })
+            throw new DomainException("Phone number must be 30 characters or fewer.");
+
+        // Business rule: nobody is hired before their 16th birthday.
+        if (dateOfBirth is not null && dateOfBirth.Value.AddYears(MinimumAge) > hireDate)
+            throw new DomainException($"An employee must be at least {MinimumAge} years old on the hire date.");
+        DateOfBirth = dateOfBirth;
     }
 
     public void Deactivate()

@@ -8,7 +8,11 @@ public record CreateEmployeeRequest(
     string Email,
     DateOnly HireDate,
     Guid DepartmentId,
-    Guid? ManagerId);
+    Guid? ManagerId,
+    string JobTitle,
+    decimal MonthlySalary,
+    string? PhoneNumber = null,
+    DateOnly? DateOfBirth = null);
 
 public record UpdateEmployeeRequest(
     string FirstName,
@@ -16,4 +20,8 @@ public record UpdateEmployeeRequest(
     string Email,
     DateOnly HireDate,
     Guid DepartmentId,
-    Guid? ManagerId);
+    Guid? ManagerId,
+    string JobTitle,
+    decimal MonthlySalary,
+    string? PhoneNumber = null,
+    DateOnly? DateOfBirth = null);

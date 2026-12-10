@@ -21,7 +21,8 @@ public class CreateEmployeeCommandHandler(IApplicationDbContext context, Employe
             return new OperationResult<EmployeeDto>(error.Status, Error : error.Error);
         }
 
-        var employee = Employee.Hire(request.FirstName, request.LastName, email, request.HireDate, request.DepartmentId, managerId);
+        var employee = Employee.Hire(request.FirstName, request.LastName, email, request.HireDate, request.DepartmentId, managerId,
+            request.JobTitle, request.MonthlySalary, request.PhoneNumber, request.DateOfBirth);
 
         context.Employees.Add(employee);
         await context.SaveChangesAsync(cancellationToken);

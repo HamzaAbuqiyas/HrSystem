@@ -21,6 +21,9 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(e => e.LastName).IsRequired().HasMaxLength(100);
         builder.Property(e => e.Email).IsRequired().HasMaxLength(200);
         builder.HasIndex(e => e.Email).IsUnique();
+        builder.Property(e => e.JobTitle).IsRequired().HasMaxLength(100);
+        builder.Property(e => e.PhoneNumber).HasMaxLength(30);
+        builder.Property(e => e.MonthlySalary).HasPrecision(18, 2); // money: never float/double
 
         builder.HasOne(e => e.Department)
             .WithMany(d => d.Employees)

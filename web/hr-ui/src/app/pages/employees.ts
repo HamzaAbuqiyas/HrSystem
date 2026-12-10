@@ -1,41 +1,27 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Department, Employee } from '../core/models';
+import { Department, Employee, EmployeeForm } from '../core/models';
+import { EmployeeFormComponent, emptyEmployeeForm } from './employee-form';
 
 @Component({
   selector: 'app-employees',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink, EmployeeFormComponent],
   template: `
-    <h2>Employees</h2>
+    <div class="title-row">
+      <h2>Employees</h2>
+      <a routerLink="/org-chart" class="link">🌳 Org chart</a>
+    </div>
 
     @if (auth.isAdmin()) {
-      <div class="grid">
-        <form class="card" (ngSubmit)="addEmployee()">
+      <div class="grid wide-first">
+        <section class="card">
           <h3>Hire an employee</h3>
-          <div class="row">
-            <label>First name <input name="firstName" [(ngModel)]="form.firstName" required /></label>
-            <label>Last name <input name="lastName" [(ngModel)]="form.lastName" required /></label>
-          </div>
-          <label>Email <input name="email" type="email" [(ngModel)]="form.email" required /></label>
-          <div class="row">
-            <label>Hire date <input name="hireDate" type="date" [(ngModel)]="form.hireDate" required /></label>
-            <label>Department
-              <select name="departmentId" [(ngModel)]="form.departmentId" required>
-                @for (d of departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
-              </select>
-            </label>
-          </div>
-          <label>Manager
-            <select name="managerId" [(ngModel)]="form.managerId">
-              <option [ngValue]="null">— none —</option>
-              @for (e of employees(); track e.id) { <option [ngValue]="e.id">{{ e.firstName }} {{ e.lastName }}</option> }
-            </select>
-          </label>
-          <button type="submit">Hire</button>
-        </form>
-
+          <app-employee-form [value]="newEmployee()" [departments]="departments()" [managers]="employees()"
+                             submitLabel="Hire" (save)="addEmployee($event)" />
+        </section>
         <form class="card" (ngSubmit)="addDepartment()">
           <h3>New department</h3>
           <label>Name <input name="departmentName" [(ngModel)]="departmentName" required /></label>
@@ -47,22 +33,32 @@ import { Department, Employee } from '../core/models';
     @if (message()) { <p class="success">{{ message() }}</p> }
     @if (error()) { <p class="error">{{ error() }}</p> }
 
+    <div class="toolbar">
+      <input placeholder="🔍 Search name, email or job title" [(ngModel)]="search" name="search" (ngModelChange)="searchText.set($event)" />
+      <select [(ngModel)]="departmentFilter" name="dep" (ngModelChange)="departmentId.set($event)">
+        <option value="">All departments</option>
+        @for (d of departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+      </select>
+      <span class="muted">{{ filtered().length }} people</span>
+    </div>
+
     <table>
       <thead>
-        <tr><th>Name</th><th>Email</th><th>Department</th><th>Manager</th><th>Hired</th>@if (auth.isAdmin()) {<th></th>}</tr>
+        <tr><th>Name</th><th>Job title</th><th>Department</th><th>Manager</th><th>Email</th><th>Hired</th>@if (auth.isAdmin()) {<th></th>}</tr>
       </thead>
       <tbody>
-        @for (e of employees(); track e.id) {
+        @for (e of filtered(); track e.id) {
           <tr>
-            <td>{{ e.firstName }} {{ e.lastName }}</td>
-            <td>{{ e.email }}</td>
+            <td><a [routerLink]="['/employees', e.id]">{{ e.firstName }} {{ e.lastName }}</a></td>
+            <td>{{ e.jobTitle }}</td>
             <td>{{ e.departmentName }}</td>
             <td>{{ e.managerName ?? '—' }}</td>
+            <td>{{ e.email }}</td>
             <td>{{ e.hireDate }}</td>
             @if (auth.isAdmin()) { <td><button class="danger small" (click)="deactivate(e)">Deactivate</button></td> }
           </tr>
         } @empty {
-          <tr><td colspan="6" class="muted">No employees yet.</td></tr>
+          <tr><td colspan="7" class="muted">No employees found.</td></tr>
         }
       </tbody>
     </table>
@@ -74,19 +70,31 @@ export class EmployeesPage implements OnInit {
 
   readonly employees = signal<Employee[]>([]);
   readonly departments = signal<Department[]>([]);
+  readonly newEmployee = signal<EmployeeForm>(emptyEmployeeForm());
   readonly error = signal('');
   readonly message = signal('');
+  readonly searchText = signal('');
+  readonly departmentId = signal('');
 
+  search = '';
+  departmentFilter = '';
   departmentName = '';
-  form = this.emptyForm();
+
+  // Recomputed automatically when the list, the search or the department changes.
+  readonly filtered = computed(() => {
+    const text = this.searchText().trim().toLowerCase();
+    return this.employees().filter(e =>
+      (!this.departmentId() || e.departmentId === this.departmentId()) &&
+      (!text || `${e.firstName} ${e.lastName} ${e.email} ${e.jobTitle}`.toLowerCase().includes(text)));
+  });
 
   async ngOnInit() { await this.load(); }
 
-  async addEmployee() {
+  async addEmployee(form: EmployeeForm) {
     await this.run(async () => {
-      const created = await this.api.createEmployee(this.form);
-      this.message.set(`${created.firstName} ${created.lastName} was hired.`);
-      this.form = this.emptyForm();
+      const created = await this.api.createEmployee(form);
+      this.message.set(`${created.firstName} ${created.lastName} was hired as ${created.jobTitle}.`);
+      this.newEmployee.set(emptyEmployeeForm());
     });
   }
 
@@ -124,9 +132,5 @@ export class EmployeesPage implements OnInit {
     } catch (e) {
       this.error.set(errorMessage(e));
     }
-  }
-
-  private emptyForm() {
-    return { firstName: '', lastName: '', email: '', hireDate: new Date().toISOString().slice(0, 10), departmentId: '', managerId: null as string | null };
   }
 }

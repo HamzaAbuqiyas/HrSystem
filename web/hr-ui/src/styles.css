@@ -27,3 +27,19 @@ td.actions { display: flex; gap: .4rem; }
 .badge.rejected { background: #fee2e2; color: #991b1b; }
 .login { min-height: 80vh; display: grid; place-items: center; }
 .login .card { width: 360px; }
+a.link, td a { color: #2563eb; text-decoration: none; }
+a.link:hover, td a:hover { text-decoration: underline; }
+.title-row { display: flex; justify-content: space-between; align-items: center; }
+.grid.wide-first { grid-template-columns: 2fr 1fr; }
+.form { display: flex; flex-direction: column; gap: .6rem; }
+.toolbar { display: flex; gap: .75rem; align-items: center; margin: .5rem 0 1rem; }
+.toolbar input { flex: 1; }
+.profile-head { display: flex; gap: 1rem; align-items: center; margin: 1rem 0; }
+.avatar { width: 64px; height: 64px; border-radius: 50%; background: #2563eb; color: #fff; display: grid; place-items: center; font-size: 1.4rem; font-weight: 700; }
+.org-chart { display: flex; gap: 2rem; overflow-x: auto; padding: 1rem 0; align-items: flex-start; }
+.org-node { display: flex; flex-direction: column; align-items: center; }
+.org-box { display: flex; flex-direction: column; align-items: center; background: #fff; border: 1px solid #cbd5e1; border-top: 4px solid #2563eb; border-radius: 8px; padding: .5rem .9rem; min-width: 150px; text-decoration: none; color: inherit; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+.org-box:hover { border-color: #2563eb; }
+.org-box span { font-size: .85rem; color: #334155; }
+.org-box small { color: #64748b; }
+.org-children { display: flex; gap: 1rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 2px solid #cbd5e1; }

@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, Leave, LeaveType } from './models';
+import { AttendanceRecord, Department, Employee, EmployeeForm, Leave, LeaveType, OrgChartNode } from './models';
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -12,8 +12,17 @@ export class ApiService {
   employees(includeInactive = false) {
     return firstValueFrom(this.http.get<Employee[]>(`/api/employees?includeInactive=${includeInactive}`));
   }
-  createEmployee(body: { firstName: string; lastName: string; email: string; hireDate: string; departmentId: string; managerId: string | null }) {
-    return firstValueFrom(this.http.post<Employee>('/api/employees', body));
+  employee(id: string) {
+    return firstValueFrom(this.http.get<Employee>(`/api/employees/${id}`));
+  }
+  createEmployee(body: EmployeeForm) {
+    return firstValueFrom(this.http.post<Employee>("/api/employees", body));
+  }
+  updateEmployee(id: string, body: EmployeeForm) {
+    return firstValueFrom(this.http.put<void>(`/api/employees/${id}`, body));
+  }
+  orgChart() {
+    return firstValueFrom(this.http.get<OrgChartNode[]>("/api/employees/org-chart"));
   }
   deactivateEmployee(id: string) {
     return firstValueFrom(this.http.delete<void>(`/api/employees/${id}`));

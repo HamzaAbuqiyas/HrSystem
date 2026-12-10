@@ -8,7 +8,7 @@ public class CreateEmployeeCommandValidatorTests
     private readonly CreateEmployeeCommandValidator _validator = new();
 
     private static CreateEmployeeCommand ValidCommand() =>
-        new("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null);
+        new("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null, "Developer", 1500m);
 
     [Fact]
     public void ValidCommand_HasNoErrors()

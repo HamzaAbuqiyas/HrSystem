@@ -7,7 +7,7 @@ namespace Employees.UnitTests.Domain;
 public class EmployeeTests
 {
     private static Employee NewEmployee() =>
-        Employee.Hire("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), managerId: null);
+        Employee.Hire("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), managerId: null, "Developer", 1000m);
 
     [Fact]
     public void Hire_CreatesActiveEmployee_AndRaisesEmployeeHired()
@@ -24,7 +24,7 @@ public class EmployeeTests
     [Fact]
     public void Hire_CleansNames()
     {
-        var employee = Employee.Hire("  Lina ", " Saleh  ", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null);
+        var employee = Employee.Hire("  Lina ", " Saleh  ", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null, "Developer", 1000m);
 
         Assert.Equal("Lina", employee.FirstName);
         Assert.Equal("Saleh", employee.LastName);
@@ -34,7 +34,7 @@ public class EmployeeTests
     public void Hire_EmptyFirstName_ThrowsDomainException()
     {
         Assert.Throws<DomainException>(() =>
-            Employee.Hire(" ", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null));
+            Employee.Hire(" ", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null, "Developer", 1000m));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class EmployeeTests
         var employee = NewEmployee();
 
         Assert.Throws<DomainException>(() =>
-            employee.UpdateDetails("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), employee.DepartmentId, employee.Id));
+            employee.UpdateDetails("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), employee.DepartmentId, employee.Id, "Developer", 1000m));
     }
 
     [Fact]
@@ -57,6 +57,32 @@ public class EmployeeTests
 
         Assert.False(employee.IsActive);
         Assert.IsType<EmployeeDeactivated>(Assert.Single(employee.DomainEvents));
+    }
+
+    [Fact]
+    public void Hire_NegativeSalary_ThrowsDomainException()
+    {
+        Assert.Throws<DomainException>(() =>
+            Employee.Hire("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null, "Developer", -1m));
+    }
+
+    [Fact]
+    public void Hire_YoungerThan16_ThrowsDomainException()
+    {
+        Assert.Throws<DomainException>(() =>
+            Employee.Hire("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null, "Intern", 500m,
+                dateOfBirth: new DateOnly(2010, 1, 1)));
+    }
+
+    [Fact]
+    public void Hire_StoresProfile_AndRoundsSalary()
+    {
+        var employee = Employee.Hire("Lina", "Saleh", "lina@hrsystem.com", new DateOnly(2025, 1, 15), Guid.NewGuid(), null, " Developer ", 1234.567m,
+            phoneNumber: " +962 7 9000 0000 ", dateOfBirth: new DateOnly(1995, 5, 20));
+
+        Assert.Equal("Developer", employee.JobTitle);
+        Assert.Equal(1234.57m, employee.MonthlySalary);
+        Assert.Equal("+962 7 9000 0000", employee.PhoneNumber);
     }
 
     [Fact]

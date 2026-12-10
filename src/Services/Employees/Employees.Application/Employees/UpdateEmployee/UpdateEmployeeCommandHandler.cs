@@ -25,7 +25,8 @@ public class UpdateEmployeeCommandHandler(IApplicationDbContext context, Employe
         if (error is not null)
             return error;
 
-        employee.UpdateDetails(request.FirstName, request.LastName, email, request.HireDate, request.DepartmentId, managerId);
+        employee.UpdateDetails(request.FirstName, request.LastName, email, request.HireDate, request.DepartmentId, managerId,
+            request.JobTitle, request.MonthlySalary, request.PhoneNumber, request.DateOfBirth);
 
         await context.SaveChangesAsync(cancellationToken);
 
