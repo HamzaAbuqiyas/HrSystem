@@ -13,4 +13,7 @@
   <Folder Name="/src/Services/Leave/">
     <Project Path="src/Services/Leave/Leave.Api/Leave.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/LeavePolicy/">
+    <Project Path="src/Services/LeavePolicy/LeavePolicy.Grpc/LeavePolicy.Grpc.csproj" />
+  </Folder>
 </Solution>

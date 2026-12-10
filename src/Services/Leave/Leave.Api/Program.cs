@@ -31,6 +31,11 @@ builder.Services.AddScoped<ApproveLeaveHandler>();
 builder.Services.AddScoped<RejectLeaveHandler>();
 builder.Services.AddScoped<CancelLeaveHandler>();
 
+// gRPC client for the LeavePolicy service (generated from leavepolicy.proto).
+// The factory manages the connection, like AddHttpClient does for REST.
+builder.Services.AddGrpcClient<LeavePolicy.Grpc.LeavePolicyProtoService.LeavePolicyProtoServiceClient>(options =>
+    options.Address = new Uri(builder.Configuration["GrpcSettings:LeavePolicyUrl"]!));
+
 builder.Services.AddOpenApi();
 
 // Carter: finds every ICarterModule (the endpoints)

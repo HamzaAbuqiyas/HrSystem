@@ -1,4 +1,5 @@
 using Leave.Api.Domain;
+using LeavePolicy.Grpc;
 using Marten;
 
 
@@ -8,10 +9,12 @@ namespace Leave.Api.Features.RequestLeave;
 public class RequestLeaveHandler
 {
     private readonly IDocumentSession _session;
+    private readonly LeavePolicyProtoService.LeavePolicyProtoServiceClient _leavePolicy;
 
-    public RequestLeaveHandler(IDocumentSession session)
+    public RequestLeaveHandler(IDocumentSession session, LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy)
     {
         _session = session;
+        _leavePolicy = leavePolicy;
     }
 
   
@@ -36,6 +39,23 @@ public class RequestLeaveHandler
             cancellationToken);
     }
 
+    // Days already taken (approved) or waiting (pending) for this leave type, in the same year.
+    public async Task<int> UsedDaysAsync(RequestLeaveRequest request, CancellationToken cancellationToken)
+    {
+        var yearStart = new DateOnly(request.StartDate.Year, 1, 1);
+        var yearEnd = new DateOnly(request.StartDate.Year, 12, 31);
+
+        var leaves = await _session.Query<LeaveRequest>().Where(l =>
+            l.EmployeeId == request.EmployeeId
+            && l.Type == request.Type
+            && (l.Status == LeaveStatus.Pending || l.Status == LeaveStatus.Approved)
+            && l.StartDate >= yearStart
+            && l.StartDate <= yearEnd)
+            .ToListAsync(cancellationToken);
+
+        return leaves.Sum(l => l.Days);
+    }
+
     public async Task<RequestLeaveResult> HandleAsync(RequestLeaveRequest request, CancellationToken cancellationToken)
     {
      
@@ -48,6 +68,22 @@ public class RequestLeaveHandler
         if (await HasOverLapAsync(request, cancellationToken))
         {
             return new RequestLeaveResult(RequestLeaveOutcome.Overlap);
+        }
+
+        // gRPC call to the LeavePolicy service: "how many days per year for this type?"
+        // It looks like a normal method call, but it travels over the network (HTTP/2 + Protobuf).
+        var entitlement = await _leavePolicy.GetEntitlementAsync(
+            new GetEntitlementRequest { LeaveType = request.Type.ToString() },
+            cancellationToken: cancellationToken);
+
+        var requestedDays = request.EndDate.DayNumber - request.StartDate.DayNumber + 1;
+        var usedDays = await UsedDaysAsync(request, cancellationToken);
+        var remainingDays = entitlement.DaysPerYear - usedDays;
+
+        if (requestedDays > remainingDays)
+        {
+            return new RequestLeaveResult(RequestLeaveOutcome.NotEnoughDays,
+                Message: $"Not enough {request.Type} days: requested {requestedDays}, remaining {remainingDays} of {entitlement.DaysPerYear}.");
         }
 
        

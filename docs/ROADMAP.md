@@ -30,14 +30,19 @@ Build: request leave, list my leaves, approve/reject leave.
 Learn: Vertical Slice Architecture with feature folders, Minimal APIs, Carter,
 Marten as a document DB on PostgreSQL. Compare consciously with Clean Architecture in Employees.
 
-### Phase 5 — Docker 🔨 CURRENT
+### Phase 5 — Docker ✅ DONE
+Done: multi-stage Dockerfiles (Employees, Leave), .dockerignore, docker-compose with SQL Server + PostgreSQL,
+passwords in .env (gitignored), healthchecks + depends_on, EF migrations on startup (Docker only).
 Build: Dockerfile per service, docker-compose with SQL Server + PostgreSQL.
 Learn: images vs containers, multi-container setup, networks, environment variable overrides,
 auto-migrating the database on startup.
 
 ## Part B — Communication
 
-### Phase 6 — gRPC (sync)
+### Phase 6 — gRPC (sync) ✅ DONE
+Done: LeavePolicy.Grpc (leavepolicy.proto, EF Core + SQLite, seeded days per leave type: Annual 21, Sick 14, Unpaid 30).
+Leave calls GetEntitlement before accepting a request (used + requested days must fit). Docker: HTTP/2 on 8080.
+Simplified: entitlement is per leave type (Employees has no "employee type" yet).
 Build: LeavePolicy gRPC server (leave entitlement per employee type, EF Core + SQLite).
 Leave Service calls it to check remaining days before accepting a request.
 Learn: Protobuf contracts, gRPC server/client, when gRPC beats REST.

@@ -67,12 +67,29 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      GrpcSettings__LeavePolicyUrl: "http://leavepolicy-grpc:8080"
     ports:
       - "6002:8080"
     depends_on:
       leave-db:
         condition: service_healthy
+      leavepolicy-grpc:
+        condition: service_started
+
+  leavepolicy-grpc:
+    build:
+      context: .
+      dockerfile: src/Services/LeavePolicy/LeavePolicy.Grpc/Dockerfile
+    container_name: leavepolicy-grpc
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__LeavePolicyDb: "Data Source=/app/data/leavepolicy.db"
+    ports:
+      - "6003:8080"          # gRPC (HTTP/2). Only Leave calls it; exposed for testing.
+    volumes:
+      - leavepolicy-data:/app/data
 
 volumes:
   employees-db-data:
   leave-db-data:
+  leavepolicy-data:

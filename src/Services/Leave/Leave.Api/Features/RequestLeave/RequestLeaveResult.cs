@@ -6,8 +6,9 @@ public enum RequestLeaveOutcome
 {
     Created,
     InvalidDates,
-    Overlap
+    Overlap,
+    NotEnoughDays
 }
 
 
-public record RequestLeaveResult(RequestLeaveOutcome Outcome, LeaveRequest? Leave = null);
+public record RequestLeaveResult(RequestLeaveOutcome Outcome, LeaveRequest? Leave = null, string? Message = null);

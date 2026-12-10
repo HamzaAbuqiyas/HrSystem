@@ -14,6 +14,8 @@ RUN dotnet restore src/Services/Leave/Leave.Api/Leave.Api.csproj
 # 2. The code, then publish.
 COPY src/BuildingBlocks/ src/BuildingBlocks/
 COPY src/Services/Leave/ src/Services/Leave/
+# The gRPC contract lives in LeavePolicy; Leave generates its client from it.
+COPY src/Services/LeavePolicy/LeavePolicy.Grpc/Protos/ src/Services/LeavePolicy/LeavePolicy.Grpc/Protos/
 RUN dotnet publish src/Services/Leave/Leave.Api/Leave.Api.csproj -c Release -o /app/publish --no-restore
 
 # ---------- Stage 2: RUN (small image with only the ASP.NET runtime) ----------

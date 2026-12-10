@@ -1,0 +1,29 @@
+// The CONTRACT between LeavePolicy (server) and Leave (client).
+// Both sides generate C# code from this same file, so they can never disagree.
+syntax = "proto3";
+
+option csharp_namespace = "LeavePolicy.Grpc";
+
+package leavepolicy;
+
+service LeavePolicyProtoService {
+  // "How many days per year does this leave type give?"
+  rpc GetEntitlement (GetEntitlementRequest) returns (EntitlementModel);
+  // Admin changes the number of days.
+  rpc UpdateEntitlement (UpdateEntitlementRequest) returns (EntitlementModel);
+}
+
+// The numbers (= 1, = 2) are the field IDs on the wire. Never change them once used.
+message GetEntitlementRequest {
+  string leave_type = 1;   // "Annual", "Sick", "Unpaid"
+}
+
+message UpdateEntitlementRequest {
+  string leave_type = 1;
+  int32 days_per_year = 2;
+}
+
+message EntitlementModel {
+  string leave_type = 1;
+  int32 days_per_year = 2;
+}

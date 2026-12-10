@@ -21,6 +21,11 @@ public class RequestLeaveEndpoint : ICarterModule
                 return Results.Conflict("This employee already has a pending or approved leave on these dates.");
             }
 
+            if (answer.Outcome == RequestLeaveOutcome.NotEnoughDays)
+            {
+                return Results.BadRequest(answer.Message);
+            }
+
             // 201 + where to find it + the new leave
             return Results.Created($"/api/leaves/{answer.Leave!.Id}", answer.Leave);
         });
