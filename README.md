@@ -1,68 +1,139 @@
-# 🏢 HrSystem — HR / Employee Management as Microservices (.NET 10)
+# 🏢 HrSystem — HR / Employee Management as Microservices (.NET 10 + Angular)
 
-A learning-and-portfolio project: an HR system split into independent .NET services, built **one phase at a time** so every concept is understood before the next one starts.
+[![CI](https://github.com/HamzaAbuqiyas/HrSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/HamzaAbuqiyas/HrSystem/actions/workflows/ci.yml)
 
-> 🚧 **Work in progress.** What's done and what's next is tracked in [`docs/ROADMAP.md`](docs/ROADMAP.md). My own notes for each phase (what I learned, problems I hit, how I fixed them) are in [`docs/LEARNING.md`](docs/LEARNING.md).
+An HR system split into **7 independent .NET services** behind an API gateway, with an Angular front end.
+Employees, departments, leave requests with manager approval, leave entitlements, attendance (check-in / check-out),
+email notifications, login with roles. Everything runs with **one command** in Docker.
+
+It was built **one phase at a time** (see [`docs/ROADMAP.md`](docs/ROADMAP.md)), so each pattern is used where it makes sense
+rather than everywhere.
+
+![Leave approvals](docs/screenshots/04-approvals.png)
 
 ---
 
-## ✅ What's built so far
+## 🗺️ Architecture
 
-### Employees service — Clean Architecture + CQRS
-Departments and employees: create, read, update, deactivate / reactivate.
+```mermaid
+flowchart LR
+    UI["Angular UI<br/>(nginx)"] -->|/api| GW["YARP API Gateway<br/>JWT check · rate limit"]
 
-```
-Employees.Api ──► Employees.Application ──► Employees.Domain
-      │                    ▲
-      └──► Employees.Infrastructure┘  (EF Core + SQL Server)
-```
+    GW --> ID["Identity.Api<br/>ASP.NET Identity · JWT"]
+    GW --> EMP["Employees.Api<br/>Clean Architecture · DDD · CQRS"]
+    GW --> LV["Leave.Api<br/>Vertical Slice · Carter"]
+    GW --> ATT["Attendance.Api<br/>Minimal API · Decorator"]
 
-- **Domain** — `Employee`, `Department` (plain C#, no EF Core)
-- **Application** — one folder per use case: commands and queries with **MediatR** (CQRS), validators with **FluentValidation** (the MediatR validation pipeline is being added), DTOs, `OperationResult`
-- **Infrastructure** — EF Core with the Fluent API (configurations, relationships, migrations), SQL Server
-- **Api** — thin controllers that only send commands / queries
-- Business rules: **soft delete** (`IsActive`) because other services reference employees, and a manager hierarchy as a nullable self-reference (`ManagerId`) with checks against loops
+    LV -->|gRPC| LP["LeavePolicy.Grpc"]
 
-### Leave service — Vertical Slice Architecture
-Request leave, see history, get by id, approve, reject, cancel — **6 independent feature folders**.
+    EMP -. "EmployeeCreated (Outbox)" .-> MQ[(RabbitMQ)]
+    LV -. "LeaveRequested / Approved / Rejected" .-> MQ
+    MQ -.-> NOT["Notifications.Worker"]
+    NOT -->|Refit + service JWT| EMP
+    NOT -->|login| ID
 
-```
-Features/
-├── RequestLeave/     endpoint + handler + request + result
-├── GetLeaveHistory/
-├── GetLeaveById/
-├── ApproveLeave/
-├── RejectLeave/
-└── CancelLeave/
+    ID --- SQL1[(SQL Server<br/>IdentityDb)]
+    EMP --- SQL2[(SQL Server<br/>EmployeesDb)]
+    LV --- PG1[(PostgreSQL<br/>Marten documents)]
+    ATT --- PG2[(PostgreSQL<br/>attendancedb)]
+    ATT --- RD[(Redis cache)]
+    NOT --- RD
+    LP --- SL[(SQLite)]
 ```
 
-- **Minimal APIs** with **Carter** (each feature registers its own endpoint)
-- **Marten** stores leave requests as JSON documents in **PostgreSQL** (no migrations)
-- Leave keeps only the `EmployeeId` — each service owns its own database
+Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.NET Aspire dashboard**.
 
-Using **two different architectures on purpose** lets me compare them: Clean Architecture where the rules are rich and shared (Employees), Vertical Slice where features are independent (Leave).
+| Service | Style | Data | Talks to |
+|---|---|---|---|
+| **Employees.Api** | Clean Architecture + DDD (value objects, aggregates, domain events) + CQRS with MediatR | SQL Server (EF Core) | publishes events through the **MassTransit Outbox** |
+| **Leave.Api** | Vertical Slice (one folder per feature), Minimal APIs + Carter | PostgreSQL as a document DB (Marten) | **gRPC** client of LeavePolicy, publishes events |
+| **LeavePolicy.Grpc** | small gRPC server (Protobuf contract) | SQLite (EF Core) | — |
+| **Attendance.Api** | Minimal APIs, cached repository **decorator** (cache-aside) | PostgreSQL (EF Core) + Redis | — |
+| **Identity.Api** | ASP.NET Core Identity, issues JWTs with roles | SQL Server (EF Core) | — |
+| **Notifications.Worker** | background worker, no HTTP endpoints | Redis (idempotency) | consumes RabbitMQ events, calls Employees with **Refit** |
+| **YarpApiGateway** | reverse proxy: routes, auth, rate limiting | — | the only public API entry |
+| **hr-ui** | Angular 22 (standalone, zoneless, signals) | — | calls the gateway only |
 
-## 🗺️ Coming next (see the roadmap)
-DDD value objects & aggregates · Docker / docker-compose · gRPC · RabbitMQ + MassTransit · Notifications & Attendance services · Redis · Identity (JWT) · YARP API gateway · Polly & Outbox · OpenTelemetry · tests · Angular front end · CI.
+## ✨ What's inside
+
+- **DDD + CQRS** — `Email` / `EmployeeId` value objects, rich entities with private setters, aggregate roots, domain events dispatched by an EF Core interceptor; MediatR commands / queries with a **validation** (FluentValidation) and a **logging** pipeline behavior; Mapster for DTOs.
+- **Two architectures on purpose** — Clean Architecture where the rules are rich (Employees), Vertical Slice where features are independent (Leave).
+- **Sync + async communication** — gRPC between Leave and LeavePolicy; RabbitMQ + MassTransit for events; Refit for REST.
+- **Domain events vs integration events** — `EmployeeHired` stays inside Employees; `EmployeeCreatedIntegrationEvent` goes to other services.
+- **Reliability** — transactional **Outbox** (an employee saved while RabbitMQ is down is still announced later), message retry, **idempotent consumers** (Redis `SET NX`), **Polly** retry / timeout / circuit breaker on HTTP and gRPC clients (Leave answers `503`, not `500`, when LeavePolicy is down).
+- **Security** — JWT with roles (Admin / Manager / Employee / Service), secure by default (every endpoint needs a token unless marked anonymous), employees can only request their own leave, managers approve, a service account for Notifications. Passwords and keys only in `.env` / User Secrets, never in git.
+- **Edge** — YARP gateway with JWT check and a fixed-window rate limiter (`429`).
+- **Caching** — Redis cache-aside through a repository decorator (Scrutor), invalidated on writes.
+- **Errors** — one `ProblemDetails` shape for every error (global `IExceptionHandler`), health checks on every service.
+- **Observability** — OpenTelemetry → .NET Aspire dashboard: one request = one trace across 6 services.
+- **Tests** — unit tests (domain + validators) and integration tests with **Testcontainers** (real SQL Server / PostgreSQL), MassTransit test harness and a fake gRPC client.
+- **CI** — GitHub Actions: build, all tests, Angular build, Docker images.
+
+## 🚀 Run it (one command)
+
+**Requirements:** Docker Desktop.
+
+```bash
+cp .env.example .env          # then open .env and put your own passwords / key
+docker compose up -d --build  # first time: a few minutes
+```
+
+| What | URL |
+|---|---|
+| **The app** | http://localhost:4200 — log in as `admin@hrsystem.local` with your `ADMIN_PASSWORD` |
+| API gateway | http://localhost:8000 (`/api/...`, `/health/employees`, ...) |
+| Aspire dashboard (traces, logs, metrics) | http://localhost:18888 |
+| RabbitMQ UI | http://localhost:15672 (user `hrsystem`, password `RABBITMQ_PASSWORD`) |
+
+As admin: create a department, hire employees (pick a manager), then create logins for them in
+`POST /api/auth/register` and make a manager with `POST /api/auth/users/{id}/roles` (see `Identity.Api.http`).
+
+Stop: `docker compose down` (data is kept) — reset everything: `docker compose down -v`.
+
+## 🧪 Tests
+
+```bash
+dotnet test HrSystem.slnx     # needs Docker running (Testcontainers)
+```
+
+## 📸 Screenshots
+
+| Employee: request a leave | Manager: dashboard |
+|---|---|
+| ![Leave](docs/screenshots/03-leave-request.png) | ![Dashboard](docs/screenshots/05-dashboard-manager.png) |
+
+| Admin: employees | One request traced across 6 services |
+|---|---|
+| ![Employees](docs/screenshots/06-employees-admin.png) | ![Trace](docs/screenshots/07-trace.png) |
+
+## 📁 Structure
+
+```
+src/
+  BuildingBlocks/                 behaviors, exceptions, ProblemDetails handler, JWT auth setup
+  BuildingBlocks.Messaging/       integration events + MassTransit setup
+  BuildingBlocks.Observability/   OpenTelemetry setup
+  Services/
+    Employees/   Domain · Application · Infrastructure · Api
+    Leave/       Leave.Api (Features/RequestLeave, ApproveLeave, ...)
+    LeavePolicy/ LeavePolicy.Grpc (Protos/leavepolicy.proto)
+    Attendance/  Attendance.Api
+    Identity/    Identity.Api
+    Notifications/ Notifications.Worker
+  ApiGateways/YarpApiGateway
+web/hr-ui/                        Angular app (+ nginx for Docker)
+tests/                            unit + integration tests
+docs/                             ROADMAP.md, LEARNING.md, screenshots
+```
 
 ## 🛠️ Tech stack
-C# · .NET 10 · ASP.NET Core (Web API controllers + Minimal APIs) · Carter · MediatR · FluentValidation · Entity Framework Core · SQL Server · Marten · PostgreSQL · OpenAPI
+C# · .NET 10 · ASP.NET Core (controllers + Minimal APIs) · Carter · MediatR · FluentValidation · Mapster · EF Core ·
+SQL Server · PostgreSQL · Marten · SQLite · gRPC / Protobuf · RabbitMQ · MassTransit · Refit · Polly · Redis · Scrutor ·
+ASP.NET Core Identity · JWT · YARP · OpenTelemetry · .NET Aspire dashboard · xUnit · Testcontainers ·
+Angular 22 · nginx · Docker · docker compose · GitHub Actions
 
-## 🚀 Run it locally
-
-**Requirements:** .NET 10 SDK, SQL Server LocalDB (comes with Visual Studio), PostgreSQL.
-
-1. Open `HrSystem.slnx` in Visual Studio.
-2. **Employees** — uses `(localdb)\mssqllocaldb` by default (`appsettings.json`). Create the database:
-   ```bash
-   dotnet ef database update --project src/Services/Employees/Employees.Infrastructure --startup-project src/Services/Employees/Employees.Api
-   ```
-3. **Leave** — add the PostgreSQL connection string to User Secrets (it is never stored in git):
-   ```bash
-   dotnet user-secrets set "ConnectionStrings:LeavePostgres" "Host=localhost;Database=leave;Username=postgres;Password=YOUR_PASSWORD" --project src/Services/Leave/Leave.Api
-   ```
-   Marten creates its tables on first use.
-4. Run `Employees.Api` and/or `Leave.Api`. Each project has a `.http` file with ready-made requests.
+## 🔮 Future ideas
+Payroll service · multi-tenancy (SaaS) · Kubernetes · real email sending · refresh tokens.
 
 ---
 

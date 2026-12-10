@@ -1,0 +1,66 @@
+# Runs on every push and pull request: build everything, run all the tests, check the Docker setup.
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: .NET build + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore HrSystem.slnx
+
+      - name: Build
+        run: dotnet build HrSystem.slnx --no-restore -c Release
+
+      # Integration tests start SQL Server and PostgreSQL with Testcontainers (Docker is available on ubuntu-latest).
+      - name: Test
+        run: dotnet test HrSystem.slnx --no-build -c Release
+
+  frontend:
+    name: Angular build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/hr-ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/hr-ui/package-lock.json
+
+      - run: npm ci
+      - run: npx ng build --configuration production
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # docker compose needs the variables; the example file has fake values (CI never runs the stack).
+      - name: Use example settings
+        run: cp .env.example .env
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Build all images
+        run: docker compose build

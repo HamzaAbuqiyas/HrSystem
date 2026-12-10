@@ -9,12 +9,10 @@ It has TWO goals, both equally important:
 The full phase plan is in @docs/ROADMAP.md. My notes are in docs/LEARNING.md.
 
 ## Current phase
-Phase 5 — Docker (see ROADMAP).
-Phases 1, 2, 3 and 4 are done.
-Repetition work (patterns I already learned): Claude implements it fast with a short summary;
-I practice those patterns in the course. New concepts: explain first, plan, wait for my approval.
-Do NOT implement anything from later phases, even if it seems useful. If you think something
-from a later phase is needed, tell me instead of doing it.
+All 16 phases are built (see ROADMAP). Phases 6–16 were implemented by Claude in one go (2026-12-10),
+at my request, without the explain-first steps.
+Now: LEARNING mode. I go through each phase's concepts (one at a time, explain first, then I explain back)
+and write my notes in docs/LEARNING.md. Don't add new features unless I ask.
 
 ## How to work with me (teaching mode)
 My goal in THIS project is to learn the concepts. I will practice writing a whole project

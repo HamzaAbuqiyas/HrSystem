@@ -114,7 +114,10 @@ JWT interceptor + guards. Dev: ng serve proxies /api to the gateway. Docker: ngi
 Tested end to end in a headless browser (employee requests -> manager approves -> emails sent).
 Login, dashboard, employees list, request leave, manager approval screen. Calls the gateway only.
 
-### Phase 16 — CI and presentation
+### Phase 16 — CI and presentation ✅ DONE
+Done: .github/workflows/ci.yml (build + all tests incl. Testcontainers, Angular build, docker compose build),
+README with a mermaid architecture diagram, service table, screenshots (docs/screenshots), one-command run.
+Not done (optional): a live deployment.
 GitHub Actions (build + tests on every push), README with architecture diagram,
 screenshots, "how to run" with one command. Optional: deploy for a live link.
 
