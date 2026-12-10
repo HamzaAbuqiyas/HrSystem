@@ -71,3 +71,6 @@ app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous(); // "Healthy" when the API is up AND the database answers
 
 app.Run();
+
+// Lets the integration tests (WebApplicationFactory<Program>) start this API in memory.
+public partial class Program;

@@ -101,7 +101,10 @@ Learn: structured logging, OpenTelemetry distributed tracing, .NET Aspire dashbo
 
 ## Part E — Portfolio finish
 
-### Phase 14 — Tests
+### Phase 14 — Tests ✅ DONE
+Done: xUnit v3. Employees.UnitTests (23: Email, Employee, Department, validator). Employees.IntegrationTests (6) and
+Leave.IntegrationTests (5): WebApplicationFactory + Testcontainers (SQL Server / PostgreSQL), test JWTs,
+MassTransit test harness instead of RabbitMQ, a fake gRPC client for LeavePolicy. Run: dotnet test HrSystem.slnx
 Unit tests for Domain/Application, integration tests for key endpoints (Testcontainers).
 
 ### Phase 15 — Angular frontend

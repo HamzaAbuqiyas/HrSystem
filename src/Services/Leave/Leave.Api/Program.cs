@@ -89,3 +89,6 @@ app.MapCarter();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
+
+// Lets the integration tests (WebApplicationFactory<Program>) start this API in memory.
+public partial class Program;
