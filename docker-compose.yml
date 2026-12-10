@@ -79,6 +79,16 @@ services:
       timeout: 5s
       retries: 10
 
+  # Observability: the .NET Aspire dashboard (traces, metrics, structured logs).
+  # Open http://localhost:18888 . Local-only port and no login: for development only.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    container_name: aspire-dashboard
+    environment:
+      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "127.0.0.1:18888:18888"   # the web UI (18889 = OTLP, only used inside the Docker network)
+
   # ---------- APIs ----------
 
   employees-api:
@@ -88,6 +98,7 @@ services:
     container_name: employees-api
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       # Inside Docker, the database is reached by its SERVICE NAME (employees-db), not localhost.
       ConnectionStrings__EmployeesDb: "Server=employees-db,1433;Database=EmployeesDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
       Database__MigrateOnStartup: "true"   # create/update the tables when the API starts
@@ -105,6 +116,7 @@ services:
     container_name: leave-api
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       GrpcSettings__LeavePolicyUrl: "http://leavepolicy-grpc:8080"
       <<: [*message-broker, *jwt]
@@ -123,6 +135,7 @@ services:
     container_name: leavepolicy-grpc
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       ConnectionStrings__LeavePolicyDb: "Data Source=/app/data/leavepolicy.db"
     volumes:
       - leavepolicy-data:/app/data
@@ -134,6 +147,7 @@ services:
     container_name: attendance-api
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       # Its OWN database (attendancedb), on the same PostgreSQL server as Leave to save memory.
       ConnectionStrings__AttendanceDb: "Host=leave-db;Port=5432;Database=attendancedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       ConnectionStrings__Redis: "redis:6379"
@@ -152,6 +166,7 @@ services:
     container_name: identity-api
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       # Its OWN database (IdentityDb) on the same SQL Server as Employees.
       ConnectionStrings__IdentityDb: "Server=employees-db,1433;Database=IdentityDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
       Seed__AdminPassword: ${ADMIN_PASSWORD}
@@ -170,6 +185,7 @@ services:
     container_name: yarp-gateway
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       ReverseProxy__Clusters__identity__Destinations__d1__Address: "http://identity-api:8080"
       ReverseProxy__Clusters__employees__Destinations__d1__Address: "http://employees-api:8080"
       ReverseProxy__Clusters__leave__Destinations__d1__Address: "http://leave-api:8080"
@@ -192,6 +208,7 @@ services:
     container_name: notifications-worker
     environment:
       DOTNET_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       ApiSettings__EmployeesUrl: "http://employees-api:8080"
       ApiSettings__IdentityUrl: "http://identity-api:8080"
       ServiceAccount__Email: "notifications@hrsystem.local"

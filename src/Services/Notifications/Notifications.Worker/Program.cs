@@ -1,3 +1,4 @@
+using BuildingBlocks.Observability;
 using BuildingBlocks.Messaging.MassTransit;
 using MassTransit;
 using Notifications.Worker.Clients;
@@ -9,6 +10,9 @@ using StackExchange.Redis;
 // A WORKER: no controllers, no endpoints. Nobody calls it.
 // It just listens to RabbitMQ and reacts to events.
 var builder = Host.CreateApplicationBuilder(args);
+
+// OpenTelemetry: traces, metrics and logs -> the .NET Aspire dashboard.
+builder.AddObservability("notifications-worker");
 
 // Redis remembers which events were already handled (idempotent consumers).
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>

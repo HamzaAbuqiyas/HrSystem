@@ -1,8 +1,12 @@
+using BuildingBlocks.Observability;
 using LeavePolicy.Grpc.Data;
 using LeavePolicy.Grpc.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// OpenTelemetry: traces, metrics and logs -> the .NET Aspire dashboard.
+builder.AddObservability("leavepolicy-grpc");
 
 builder.Services.AddGrpc();
 

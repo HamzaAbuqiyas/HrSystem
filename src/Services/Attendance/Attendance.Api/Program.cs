@@ -1,3 +1,4 @@
+using BuildingBlocks.Observability;
 using Attendance.Api.Data;
 using Attendance.Api.Endpoints;
 using Attendance.Api.Repositories;
@@ -6,6 +7,9 @@ using BuildingBlocks.Exceptions.Handler;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// OpenTelemetry: traces, metrics and logs -> the .NET Aspire dashboard.
+builder.AddObservability("attendance-api");
 
 var postgres = builder.Configuration.GetConnectionString("AttendanceDb")!;
 var redis = builder.Configuration.GetConnectionString("Redis")!;

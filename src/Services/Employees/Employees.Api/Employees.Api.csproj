@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Employees.Application\Employees.Application.csproj" />
     <ProjectReference Include="..\Employees.Infrastructure\Employees.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks.Observability\BuildingBlocks.Observability.csproj" />
   </ItemGroup>
 
 </Project>

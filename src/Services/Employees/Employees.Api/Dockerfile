@@ -14,12 +14,14 @@ COPY src/Services/Employees/Employees.Domain/Employees.Domain.csproj src/Service
 COPY src/Services/Employees/Employees.Application/Employees.Application.csproj src/Services/Employees/Employees.Application/
 COPY src/Services/Employees/Employees.Infrastructure/Employees.Infrastructure.csproj src/Services/Employees/Employees.Infrastructure/
 COPY src/Services/Employees/Employees.Api/Employees.Api.csproj src/Services/Employees/Employees.Api/
+COPY src/BuildingBlocks.Observability/BuildingBlocks.Observability.csproj src/BuildingBlocks.Observability/
 RUN dotnet restore src/Services/Employees/Employees.Api/Employees.Api.csproj
 
 # 2. Now copy the code and publish (compile in Release mode into /app/publish).
 COPY src/BuildingBlocks/ src/BuildingBlocks/
 COPY src/BuildingBlocks.Messaging/ src/BuildingBlocks.Messaging/
 COPY src/Services/Employees/ src/Services/Employees/
+COPY src/BuildingBlocks.Observability/ src/BuildingBlocks.Observability/
 RUN dotnet publish src/Services/Employees/Employees.Api/Employees.Api.csproj -c Release -o /app/publish --no-restore
 
 # ---------- Stage 2: RUN (small image with only the ASP.NET runtime) ----------

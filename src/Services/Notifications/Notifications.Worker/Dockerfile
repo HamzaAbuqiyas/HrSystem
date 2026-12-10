@@ -6,9 +6,11 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY src/BuildingBlocks.Messaging/BuildingBlocks.Messaging.csproj src/BuildingBlocks.Messaging/
 COPY src/Services/Notifications/Notifications.Worker/Notifications.Worker.csproj src/Services/Notifications/Notifications.Worker/
+COPY src/BuildingBlocks.Observability/BuildingBlocks.Observability.csproj src/BuildingBlocks.Observability/
 RUN dotnet restore src/Services/Notifications/Notifications.Worker/Notifications.Worker.csproj
 COPY src/BuildingBlocks.Messaging/ src/BuildingBlocks.Messaging/
 COPY src/Services/Notifications/ src/Services/Notifications/
+COPY src/BuildingBlocks.Observability/ src/BuildingBlocks.Observability/
 RUN dotnet publish src/Services/Notifications/Notifications.Worker/Notifications.Worker.csproj -c Release -o /app/publish --no-restore
 
 # ---------- Stage 2: RUN (no web server needed: the plain .NET runtime is enough) ----------

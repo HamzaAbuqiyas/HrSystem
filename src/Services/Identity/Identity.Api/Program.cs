@@ -1,3 +1,4 @@
+using BuildingBlocks.Observability;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using Identity.Api.Data;
@@ -8,6 +9,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// OpenTelemetry: traces, metrics and logs -> the .NET Aspire dashboard.
+builder.AddObservability("identity-api");
 
 builder.Services.AddDbContext<IdentityContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityDb")));

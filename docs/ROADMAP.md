@@ -93,7 +93,10 @@ Note: Leave (Marten) still publishes directly after saving: no MassTransit outbo
 Learn: Polly (retry, timeout, circuit breaker) on HTTP/gRPC calls, Outbox pattern with MassTransit + EF Core,
 idempotent consumers (handle duplicate messages).
 
-### Phase 13 — Observability
+### Phase 13 — Observability ✅ DONE
+Done: BuildingBlocks.Observability (AddObservability: OpenTelemetry traces + metrics + structured logs, OTLP exporter),
+used by all 7 services. .NET Aspire dashboard container on http://localhost:18888.
+Tested: one leave request = one trace across gateway, leave, leavepolicy (gRPC), RabbitMQ, notifications, identity, employees.
 Learn: structured logging, OpenTelemetry distributed tracing, .NET Aspire dashboard.
 
 ## Part E — Portfolio finish

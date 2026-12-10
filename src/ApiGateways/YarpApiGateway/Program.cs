@@ -1,8 +1,12 @@
+using BuildingBlocks.Observability;
 using System.Threading.RateLimiting;
 using BuildingBlocks.Auth;
 using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// OpenTelemetry: traces, metrics and logs -> the .NET Aspire dashboard.
+builder.AddObservability("yarp-gateway");
 
 // THE GATEWAY: the only door from the outside. It reads the "ReverseProxy" section of appsettings.json:
 //   Routes   = which URLs we accept (e.g. /api/leaves/...)

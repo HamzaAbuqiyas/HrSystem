@@ -1,3 +1,4 @@
+using BuildingBlocks.Observability;
 using BuildingBlocks.Exceptions.Handler;
 using Employees.Api.Exceptions;
 using Employees.Application;
@@ -7,6 +8,9 @@ using BuildingBlocks.Messaging.MassTransit;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// OpenTelemetry: traces, metrics and logs -> the .NET Aspire dashboard.
+builder.AddObservability("employees-api");
 
 builder.Services.AddControllers()
     // Bad JSON (e.g. "not-a-guid") -> a generic message, without our internal class names.

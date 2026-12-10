@@ -6,6 +6,9 @@
   <Folder Name="/src/BuildingBlocks.Messaging/">
     <Project Path="src/BuildingBlocks.Messaging/BuildingBlocks.Messaging.csproj" />
   </Folder>
+  <Folder Name="/src/BuildingBlocks.Observability/">
+    <Project Path="src/BuildingBlocks.Observability/BuildingBlocks.Observability.csproj" />
+  </Folder>
   <Folder Name="/src/BuildingBlocks/">
     <Project Path="src/BuildingBlocks/BuildingBlocks.csproj" />
   </Folder>

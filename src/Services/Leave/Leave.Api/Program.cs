@@ -1,3 +1,4 @@
+using BuildingBlocks.Observability;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using BuildingBlocks.Messaging.MassTransit;
@@ -13,6 +14,9 @@ using Weasel.Core;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// OpenTelemetry: traces, metrics and logs -> the .NET Aspire dashboard.
+builder.AddObservability("leave-api");
 
 // Database - Marten: stores C# objects as JSON documents in PostgreSQL.
 // "LeavePostgres" comes from User Secrets (the password is never in the code or in git).
