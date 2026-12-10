@@ -1,0 +1,55 @@
+using BuildingBlocks.Auth;
+using BuildingBlocks.Exceptions.Handler;
+using Identity.Api.Data;
+using Identity.Api.Endpoints;
+using Identity.Api.Models;
+using Identity.Api.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<IdentityContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("IdentityDb")));
+
+// ASP.NET Core Identity "core": UserManager / RoleManager + password rules + lockout.
+// (No cookies and no UI: this service only hands out JWTs.)
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<IdentityContext>();
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<TokenService>();
+
+// Identity also READS tokens (for /me and the admin endpoints).
+builder.Services.AddJwtAuthentication(builder.Configuration);
+
+builder.Services.AddExceptionHandler<CustomExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks().AddDbContextCheck<IdentityContext>();
+
+var app = builder.Build();
+
+await IdentitySeeder.SeedAsync(app.Services, app.Configuration);
+
+app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi().AllowAnonymous();
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapAuthEndpoints();
+app.MapHealthChecks("/health").AllowAnonymous();
+
+app.Run();

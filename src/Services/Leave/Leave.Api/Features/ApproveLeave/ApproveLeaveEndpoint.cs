@@ -1,3 +1,4 @@
+using BuildingBlocks.Auth;
 ﻿using Carter;
 
 namespace Leave.Api.Features.ApproveLeave
@@ -24,7 +25,7 @@ namespace Leave.Api.Features.ApproveLeave
 
            
                 return Results.NoContent();
-            });
+            }).RequireAuthorization(Policies.ManagerOrAdmin); // only managers and admins decide
         }
     }
 }

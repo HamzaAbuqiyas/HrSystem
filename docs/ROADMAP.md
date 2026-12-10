@@ -65,7 +65,12 @@ Learn: Redis distributed cache, Cache-aside, Proxy and Decorator patterns (cache
 
 ## Part C — Security and edge
 
-### Phase 10 — Identity Service
+### Phase 10 — Identity Service ✅ DONE
+Done: Identity.Api (ASP.NET Core Identity + EF Core, IdentityDb), login -> JWT (sub, email, role, employee_id),
+seeded roles + admin + "notifications" service account (passwords from .env), admin-only register / assign role.
+BuildingBlocks.Auth: shared AddJwtAuthentication, secure-by-default fallback policy, AdminOnly / ManagerOrAdmin.
+Employees writes = Admin, approve/reject = Manager/Admin, employees can only request their own leave.
+Notifications gets a service token through a DelegatingHandler.
 Build: register/login, JWT with roles (Admin / Manager / Employee), protect all services.
 Learn: authentication vs authorization, JWT structure, role/policy-based authorization.
 

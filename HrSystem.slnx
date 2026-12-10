@@ -16,6 +16,9 @@
     <Project Path="src/Services/Employees/Employees.Domain/Employees.Domain.csproj" />
     <Project Path="src/Services/Employees/Employees.Infrastructure/Employees.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Identity/">
+    <Project Path="src/Services/Identity/Identity.Api/Identity.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Leave/">
     <Project Path="src/Services/Leave/Leave.Api/Leave.Api.csproj" />
   </Folder>

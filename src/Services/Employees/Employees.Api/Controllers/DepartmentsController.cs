@@ -1,3 +1,5 @@
+using BuildingBlocks.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Employees.Application.Common;
 using Employees.Application.Departments;
 using MediatR;
@@ -7,6 +9,7 @@ using static Employees.Api.Common.StatusCodeMapper; // ToStatusCode(...)
 namespace Employees.Api.Controllers;
 
 [ApiController]
+[Authorize] // every action needs a valid token; writes need the Admin role (below)
 [Route("api/departments")]
 public class DepartmentsController(ISender sender) : ControllerBase
 {
@@ -30,6 +33,7 @@ public class DepartmentsController(ISender sender) : ControllerBase
         return Ok(department);
      }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPost]
     public async Task<IActionResult> Create(CreateDepartmentRequest request, CancellationToken cancellationToken)
     {
@@ -42,6 +46,7 @@ public class DepartmentsController(ISender sender) : ControllerBase
         };
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateDepartmentRequest request, CancellationToken cancellationToken)
     {
@@ -52,6 +57,7 @@ public class DepartmentsController(ISender sender) : ControllerBase
             : Problem(statusCode: ToStatusCode(result.Status), detail: result.Error);
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {

@@ -9,6 +9,11 @@ x-message-broker: &message-broker
   MessageBroker__UserName: "hrsystem"
   MessageBroker__Password: ${RABBITMQ_PASSWORD}
 
+x-jwt: &jwt
+  Jwt__Issuer: "hrsystem-identity"
+  Jwt__Audience: "hrsystem"
+  Jwt__Key: ${JWT_SIGNING_KEY}
+
 services:
 
   # ---------- Databases and infrastructure ----------
@@ -86,7 +91,7 @@ services:
       # Inside Docker, the database is reached by its SERVICE NAME (employees-db), not localhost.
       ConnectionStrings__EmployeesDb: "Server=employees-db,1433;Database=EmployeesDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
       Database__MigrateOnStartup: "true"   # create/update the tables when the API starts
-      <<: *message-broker
+      <<: [*message-broker, *jwt]
     ports:
       - "6001:8080"
     depends_on:
@@ -104,7 +109,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       GrpcSettings__LeavePolicyUrl: "http://leavepolicy-grpc:8080"
-      <<: *message-broker
+      <<: [*message-broker, *jwt]
     ports:
       - "6002:8080"
     depends_on:
@@ -139,12 +144,31 @@ services:
       ConnectionStrings__AttendanceDb: "Host=leave-db;Port=5432;Database=attendancedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       ConnectionStrings__Redis: "redis:6379"
       Database__MigrateOnStartup: "true"
+      <<: *jwt
     ports:
       - "6004:8080"
     depends_on:
       leave-db:
         condition: service_healthy
       redis:
+        condition: service_healthy
+
+  identity-api:
+    build:
+      context: .
+      dockerfile: src/Services/Identity/Identity.Api/Dockerfile
+    container_name: identity-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      # Its OWN database (IdentityDb) on the same SQL Server as Employees.
+      ConnectionStrings__IdentityDb: "Server=employees-db,1433;Database=IdentityDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
+      Seed__AdminPassword: ${ADMIN_PASSWORD}
+      Seed__NotificationsPassword: ${NOTIFICATIONS_PASSWORD}
+      <<: *jwt
+    ports:
+      - "6005:8080"
+    depends_on:
+      employees-db:
         condition: service_healthy
 
   # ---------- Workers ----------
@@ -157,6 +181,9 @@ services:
     environment:
       DOTNET_ENVIRONMENT: Development
       ApiSettings__EmployeesUrl: "http://employees-api:8080"
+      ApiSettings__IdentityUrl: "http://identity-api:8080"
+      ServiceAccount__Email: "notifications@hrsystem.local"
+      ServiceAccount__Password: ${NOTIFICATIONS_PASSWORD}
       <<: *message-broker
     depends_on:
       rabbitmq:

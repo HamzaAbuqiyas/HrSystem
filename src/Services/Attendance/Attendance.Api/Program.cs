@@ -1,6 +1,7 @@
 using Attendance.Api.Data;
 using Attendance.Api.Endpoints;
 using Attendance.Api.Repositories;
+using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,6 +23,9 @@ builder.Services.Decorate<IAttendanceRepository, CachedAttendanceRepository>();
 
 builder.Services.AddSingleton(TimeProvider.System); // "now", replaceable in tests
 
+// JWT from the Identity service: every endpoint needs a logged-in user.
+builder.Services.AddJwtAuthentication(builder.Configuration);
+
 builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
@@ -40,12 +44,15 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 
 app.UseExceptionHandler();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.MapAttendanceEndpoints();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

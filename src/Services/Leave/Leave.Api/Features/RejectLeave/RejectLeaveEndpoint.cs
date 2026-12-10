@@ -1,3 +1,4 @@
+using BuildingBlocks.Auth;
 ﻿using Carter;
 using Microsoft.AspNetCore.Mvc;
 namespace Leave.Api.Features.RejectLeave
@@ -18,7 +19,7 @@ namespace Leave.Api.Features.RejectLeave
                 }
 
                 return Results.NoContent();
-            });
+            }).RequireAuthorization(Policies.ManagerOrAdmin); // only managers and admins decide
         }
     }
 }

@@ -2,6 +2,7 @@ using BuildingBlocks.Exceptions.Handler;
 using Employees.Api.Exceptions;
 using Employees.Application;
 using Employees.Infrastructure;
+using BuildingBlocks.Auth;
 using BuildingBlocks.Messaging.MassTransit;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,6 +31,9 @@ builder.Services.AddApplication();
 
 // RabbitMQ through MassTransit: lets the event handlers publish integration events.
 builder.Services.AddMessageBroker(builder.Configuration);
+
+// JWT from the Identity service: who are you (authentication) + what can you do (authorization).
+builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddOpenApi();
 
 // The catchers, tried IN THIS ORDER:
@@ -50,15 +54,16 @@ app.UseExceptionHandler(); // first, so it catches errors from everything after 
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
+app.UseAuthentication(); // 1. read the token -> who is the user?
+app.UseAuthorization();  // 2. check the rules -> are they allowed?
 
 app.MapControllers();
 
-app.MapHealthChecks("/health"); // "Healthy" when the API is up AND the database answers
+app.MapHealthChecks("/health").AllowAnonymous(); // "Healthy" when the API is up AND the database answers
 
 app.Run();

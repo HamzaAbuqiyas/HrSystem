@@ -1,3 +1,5 @@
+using BuildingBlocks.Auth;
+using Microsoft.AspNetCore.Authorization;
 using Employees.Application.Common;
 using Employees.Application.Employees;
 using MediatR;
@@ -7,6 +9,7 @@ using static Employees.Api.Common.StatusCodeMapper; // ToStatusCode(...)
 namespace Employees.Api.Controllers;
 
 [ApiController]
+[Authorize] // every action needs a valid token; writes need the Admin role (below)
 [Route("api/employees")]
 public class EmployeesController(ISender sender) : ControllerBase
 {
@@ -28,6 +31,7 @@ public class EmployeesController(ISender sender) : ControllerBase
         return Ok(employee);
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPost]
     public async Task<IActionResult> Create(CreateEmployeeRequest request, CancellationToken cancellationToken)
     {
@@ -38,6 +42,7 @@ public class EmployeesController(ISender sender) : ControllerBase
             : Problem(statusCode: ToStatusCode(result.Status), detail: result.Error);
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, UpdateEmployeeRequest request, CancellationToken cancellationToken)
     {
@@ -46,6 +51,7 @@ public class EmployeesController(ISender sender) : ControllerBase
     }
 
     // DELETE does a SOFT delete: the employee is deactivated, never removed.
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
@@ -53,6 +59,7 @@ public class EmployeesController(ISender sender) : ControllerBase
         return ToActionResult(result);
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPost("{id:guid}/reactivate")]
     public async Task<IActionResult> Reactivate(Guid id, CancellationToken cancellationToken)
     {

@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using BuildingBlocks.Auth;
 using Carter;
 
 namespace Leave.Api.Features.RequestLeave;
@@ -6,9 +8,17 @@ public class RequestLeaveEndpoint : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
     {
-        // POST /api/leaves
-        app.MapPost("/api/leaves", async (RequestLeaveRequest form, RequestLeaveHandler handler, CancellationToken cancellationToken) =>
+        // POST /api/leaves   (any logged-in user: the fallback policy)
+        app.MapPost("/api/leaves", async (RequestLeaveRequest form, ClaimsPrincipal user, RequestLeaveHandler handler, CancellationToken cancellationToken) =>
         {
+            // A normal employee can only ask leave for THEMSELF (the employee_id inside their token).
+            // Managers and admins can ask for anyone.
+            var isManagerOrAdmin = user.IsInRole(Roles.Manager) || user.IsInRole(Roles.Admin);
+            if (!isManagerOrAdmin && user.FindFirstValue(HrClaims.EmployeeId) != form.EmployeeId.ToString())
+            {
+                return Results.Forbid();
+            }
+
             var answer = await handler.HandleAsync(form, cancellationToken);
 
             if (answer.Outcome == RequestLeaveOutcome.InvalidDates)

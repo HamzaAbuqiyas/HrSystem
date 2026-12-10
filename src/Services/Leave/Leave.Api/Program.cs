@@ -1,3 +1,4 @@
+using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using BuildingBlocks.Messaging.MassTransit;
 using Carter;
@@ -40,6 +41,9 @@ builder.Services.AddGrpcClient<LeavePolicy.Grpc.LeavePolicyProtoService.LeavePol
 // RabbitMQ through MassTransit: the handlers publish integration events.
 builder.Services.AddMessageBroker(builder.Configuration);
 
+// JWT from the Identity service. Approve/reject need Manager or Admin.
+builder.Services.AddJwtAuthentication(builder.Configuration);
+
 builder.Services.AddOpenApi();
 
 // Carter: finds every ICarterModule (the endpoints)
@@ -65,16 +69,16 @@ app.UseExceptionHandler(); // first, so it catches errors from everything after 
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseHttpsRedirection();
 
-// No UseAuthorization() yet: login/roles come in Phase 10 (Identity).
-// AddControllers() used to register its services for us - without it, UseAuthorization() crashes at startup.
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapCarter();
 
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
