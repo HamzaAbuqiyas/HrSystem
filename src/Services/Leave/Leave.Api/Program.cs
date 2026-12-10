@@ -1,4 +1,5 @@
 using BuildingBlocks.Exceptions.Handler;
+using BuildingBlocks.Messaging.MassTransit;
 using Carter;
 using Leave.Api.Features.ApproveLeave;
 using Leave.Api.Features.CancelLeave;
@@ -35,6 +36,9 @@ builder.Services.AddScoped<CancelLeaveHandler>();
 // The factory manages the connection, like AddHttpClient does for REST.
 builder.Services.AddGrpcClient<LeavePolicy.Grpc.LeavePolicyProtoService.LeavePolicyProtoServiceClient>(options =>
     options.Address = new Uri(builder.Configuration["GrpcSettings:LeavePolicyUrl"]!));
+
+// RabbitMQ through MassTransit: the handlers publish integration events.
+builder.Services.AddMessageBroker(builder.Configuration);
 
 builder.Services.AddOpenApi();
 

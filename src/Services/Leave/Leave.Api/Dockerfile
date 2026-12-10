@@ -8,11 +8,13 @@ WORKDIR /src
 
 # 1. Project files first, then restore (cached when no .csproj changed).
 COPY src/BuildingBlocks/BuildingBlocks.csproj src/BuildingBlocks/
+COPY src/BuildingBlocks.Messaging/BuildingBlocks.Messaging.csproj src/BuildingBlocks.Messaging/
 COPY src/Services/Leave/Leave.Api/Leave.Api.csproj src/Services/Leave/Leave.Api/
 RUN dotnet restore src/Services/Leave/Leave.Api/Leave.Api.csproj
 
 # 2. The code, then publish.
 COPY src/BuildingBlocks/ src/BuildingBlocks/
+COPY src/BuildingBlocks.Messaging/ src/BuildingBlocks.Messaging/
 COPY src/Services/Leave/ src/Services/Leave/
 # The gRPC contract lives in LeavePolicy; Leave generates its client from it.
 COPY src/Services/LeavePolicy/LeavePolicy.Grpc/Protos/ src/Services/LeavePolicy/LeavePolicy.Grpc/Protos/

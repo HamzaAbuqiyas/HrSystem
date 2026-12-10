@@ -9,6 +9,7 @@ WORKDIR /src
 # 1. Copy ONLY the project files first, then restore the NuGet packages.
 #    Docker caches this step: if no .csproj changed, the next build skips the slow restore.
 COPY src/BuildingBlocks/BuildingBlocks.csproj src/BuildingBlocks/
+COPY src/BuildingBlocks.Messaging/BuildingBlocks.Messaging.csproj src/BuildingBlocks.Messaging/
 COPY src/Services/Employees/Employees.Domain/Employees.Domain.csproj src/Services/Employees/Employees.Domain/
 COPY src/Services/Employees/Employees.Application/Employees.Application.csproj src/Services/Employees/Employees.Application/
 COPY src/Services/Employees/Employees.Infrastructure/Employees.Infrastructure.csproj src/Services/Employees/Employees.Infrastructure/
@@ -17,6 +18,7 @@ RUN dotnet restore src/Services/Employees/Employees.Api/Employees.Api.csproj
 
 # 2. Now copy the code and publish (compile in Release mode into /app/publish).
 COPY src/BuildingBlocks/ src/BuildingBlocks/
+COPY src/BuildingBlocks.Messaging/ src/BuildingBlocks.Messaging/
 COPY src/Services/Employees/ src/Services/Employees/
 RUN dotnet publish src/Services/Employees/Employees.Api/Employees.Api.csproj -c Release -o /app/publish --no-restore
 

@@ -1,14 +1,18 @@
+using BuildingBlocks.Messaging.Events;
 using Leave.Api.Domain;
 using Marten;
+using MassTransit;
 
 namespace Leave.Api.Features.ApproveLeave;
 
 public class ApproveLeaveHandler
 {
     private readonly IDocumentSession _session;
+    private readonly IPublishEndpoint _publishEndpoint;
 
-    public ApproveLeaveHandler(IDocumentSession session) {
+    public ApproveLeaveHandler(IDocumentSession session, IPublishEndpoint publishEndpoint) {
         _session = session;
+        _publishEndpoint = publishEndpoint;
     }
 
     public async Task<ApproveLeaveResult> HandleAsync(Guid id, CancellationToken cancellationToken)
@@ -33,6 +37,10 @@ public class ApproveLeaveHandler
 
         await _session.SaveChangesAsync(cancellationToken);
 
+        // 📣 Saved first, then announced. If RabbitMQ is down right now, the message is lost:
+        // Marten has no MassTransit Outbox (Employees has one, Phase 12).
+        await _publishEndpoint.Publish(new LeaveApprovedIntegrationEvent(
+            leave.Id, leave.EmployeeId, leave.Type.ToString(), leave.StartDate, leave.EndDate), cancellationToken);
        
         return new ApproveLeaveResult(ApproveLeaveOutcome.Approved);
     }

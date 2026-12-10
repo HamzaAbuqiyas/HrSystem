@@ -13,7 +13,7 @@ public abstract class AggregateRoot
         _domainEvents.Add(domainEvent);
     }
 
-    // Called after the announcements are sent (Phase 6), so they aren't sent twice.
+    // Called when the announcements are sent (DispatchDomainEventsInterceptor), so they aren't sent twice.
     public void ClearDomainEvents()
     {
         _domainEvents.Clear();

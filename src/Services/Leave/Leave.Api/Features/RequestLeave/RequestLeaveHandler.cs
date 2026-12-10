@@ -1,6 +1,8 @@
+using BuildingBlocks.Messaging.Events;
 using Leave.Api.Domain;
 using LeavePolicy.Grpc;
 using Marten;
+using MassTransit;
 
 
 
@@ -10,11 +12,13 @@ public class RequestLeaveHandler
 {
     private readonly IDocumentSession _session;
     private readonly LeavePolicyProtoService.LeavePolicyProtoServiceClient _leavePolicy;
+    private readonly IPublishEndpoint _publishEndpoint;
 
-    public RequestLeaveHandler(IDocumentSession session, LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy)
+    public RequestLeaveHandler(IDocumentSession session, LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy, IPublishEndpoint publishEndpoint)
     {
         _session = session;
         _leavePolicy = leavePolicy;
+        _publishEndpoint = publishEndpoint;
     }
 
   
@@ -100,6 +104,10 @@ public class RequestLeaveHandler
         leave.Status = LeaveStatus.Pending;
           _session.Store(leave);
            await _session.SaveChangesAsync(cancellationToken);
+
+        // 📣 A manager may need to approve it: tell Notifications through RabbitMQ.
+        await _publishEndpoint.Publish(new LeaveRequestedIntegrationEvent(
+            leave.Id, leave.EmployeeId, leave.Type.ToString(), leave.StartDate, leave.EndDate), cancellationToken);
         return new RequestLeaveResult(RequestLeaveOutcome.Created, leave);
     }
 }

@@ -43,7 +43,7 @@ public class Employee : AggregateRoot
         var employee = new Employee { Id = EmployeeId.New() };
         employee.UpdateDetails(firstName, lastName, email, hireDate, departmentId, managerId);
 
-        employee.AddDomainEvent(new EmployeeHired(employee.Id, employee.Email, employee.DepartmentId)); // 📣
+        employee.AddDomainEvent(new EmployeeHired(employee.Id, employee.FirstName, employee.LastName, employee.Email, employee.DepartmentId)); // 📣
         return employee;
     }
 

@@ -2,6 +2,7 @@ using BuildingBlocks.Exceptions.Handler;
 using Employees.Api.Exceptions;
 using Employees.Application;
 using Employees.Infrastructure;
+using BuildingBlocks.Messaging.MassTransit;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +27,9 @@ builder.Services.AddControllers()
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
+
+// RabbitMQ through MassTransit: lets the event handlers publish integration events.
+builder.Services.AddMessageBroker(builder.Configuration);
 builder.Services.AddOpenApi();
 
 // The catchers, tried IN THIS ORDER:
