@@ -8,14 +8,30 @@ import { AuthService } from '../core/auth.service';
   imports: [FormsModule],
   template: `
     <div class="login">
-      <form class="card" (ngSubmit)="submit()">
-        <h1>HrSystem</h1>
-        <p class="muted">Sign in to continue</p>
-        <label>Email <input name="email" type="email" [(ngModel)]="email" required autocomplete="username" /></label>
-        <label>Password <input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" /></label>
-        @if (error()) { <p class="error">{{ error() }}</p> }
-        <button type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
-      </form>
+      <section class="login-art">
+        <div class="brand-row"><span class="brand-mark-lg">🏢</span> <b>HrSystem</b></div>
+        <div>
+          <h1>Everything about your people, in one place.</h1>
+          <p>Employees, time off, attendance, payroll, performance and documents: one platform built as .NET microservices.</p>
+          <ul>
+            <li>✓ Leave balances counted in real working days</li>
+            <li>✓ Monthly payroll with PDF payslips</li>
+            <li>✓ Quarterly performance reviews</li>
+            <li>✓ Secure documents, roles and audit</li>
+          </ul>
+        </div>
+        <small>© HrSystem · portfolio project</small>
+      </section>
+      <div class="login-form">
+        <form class="card" (ngSubmit)="submit()">
+          <h2>Welcome back</h2>
+          <p class="muted" style="margin-top:-.5rem">Sign in to your account</p>
+          <label>Work email <input name="email" type="email" [(ngModel)]="email" required autocomplete="username" placeholder="you@company.com" /></label>
+          <label>Password <input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" /></label>
+          @if (error()) { <p class="error">{{ error() }}</p> }
+          <button type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+        </form>
+      </div>
     </div>
   `,
 })

@@ -1,22 +1,47 @@
 @if (auth.isLoggedIn()) {
-  <header>
-    <span class="brand">🏢 HrSystem</span>
-    <nav>
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
-      <a routerLink="/employees" routerLinkActive="active">Employees</a>
-      <a routerLink="/org-chart" routerLinkActive="active">Org chart</a>
-      <a routerLink="/leaves" routerLinkActive="active">Leave</a>
-      <a routerLink="/calendar" routerLinkActive="active">Calendar</a>
-      @if (auth.isManagerOrAdmin()) { <a routerLink="/approvals" routerLinkActive="active">Approvals</a> }
-      <a routerLink="/reviews" routerLinkActive="active">Reviews</a>
-      <a routerLink="/payslips" routerLinkActive="active">Payslips</a>
-      @if (auth.isAdmin()) { <a routerLink="/payroll" routerLinkActive="active">Payroll</a> <a routerLink="/reports" routerLinkActive="active">Reports</a> }
-    </nav>
-    <span class="user">
-      @if (auth.user()?.employeeId; as me) { <a [routerLink]="['/employees', me]">My profile</a> }
-      {{ auth.user()?.email }} <button class="small" (click)="auth.logout()">Log out</button></span>
-  </header>
-}
-<main>
+  <div class="shell" [class.menu-open]="menuOpen()">
+    <aside class="sidebar">
+      <a class="brand" routerLink="/">
+        <span class="brand-mark"><app-icon name="building" [size]="18" /></span>
+        <span>HrSystem<small>People platform</small></span>
+      </a>
+      <nav>
+        @for (group of groups(); track group.title) {
+          <p class="nav-title">{{ group.title }}</p>
+          @for (item of group.items; track item.route) {
+            <a [routerLink]="item.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+               (click)="menuOpen.set(false)">
+              <app-icon [name]="item.icon" /> {{ item.label }}
+            </a>
+          }
+        }
+      </nav>
+      <div class="sidebar-foot">
+        @if (auth.user()?.employeeId; as me) {
+          <a class="me" [routerLink]="['/employees', me]" (click)="menuOpen.set(false)">
+            <span class="avatar sm">{{ initials() }}</span>
+            <span class="me-text"><b>{{ auth.user()?.email }}</b><small>{{ roleLabel() }}</small></span>
+          </a>
+        } @else {
+          <div class="me"><span class="avatar sm">{{ initials() }}</span>
+            <span class="me-text"><b>{{ auth.user()?.email }}</b><small>{{ roleLabel() }}</small></span></div>
+        }
+        <button class="ghost icon-btn" (click)="auth.logout()" title="Log out" aria-label="Log out"><app-icon name="logout" /></button>
+      </div>
+    </aside>
+    <div class="scrim" (click)="menuOpen.set(false)"></div>
+
+    <div class="content">
+      <header class="topbar">
+        <button class="ghost icon-btn menu-btn" (click)="menuOpen.set(!menuOpen())" aria-label="Menu"><app-icon name="menu" /></button>
+        <p class="crumb">@if (crumb().group) { <span>{{ crumb().group }}</span><span class="sep">/</span> }<b>{{ crumb().label }}</b></p>
+        <span class="topbar-spacer"></span>
+      </header>
+      <main>
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+} @else {
   <router-outlet />
-</main>
+}

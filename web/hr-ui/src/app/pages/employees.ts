@@ -49,7 +49,7 @@ import { EmployeeFormComponent, emptyEmployeeForm } from './employee-form';
       <tbody>
         @for (e of filtered(); track e.id) {
           <tr>
-            <td><a [routerLink]="['/employees', e.id]">{{ e.firstName }} {{ e.lastName }}</a></td>
+            <td><a class="person" [routerLink]="['/employees', e.id]"><span class="avatar sm">{{ e.firstName[0] }}{{ e.lastName[0] }}</span>{{ e.firstName }} {{ e.lastName }}</a></td>
             <td>{{ e.jobTitle }}</td>
             <td>{{ e.departmentName }}</td>
             <td>{{ e.managerName ?? '—' }}</td>
