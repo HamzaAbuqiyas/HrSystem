@@ -57,7 +57,7 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 | **Attendance.Api** | Minimal APIs, cached repository **decorator** (cache-aside) | PostgreSQL (EF Core) + Redis | — |
 | **Payroll.Api** | Minimal APIs, pure calculator (unit tested), PDF payslips with **QuestPDF**, token propagation | PostgreSQL (EF Core) | Refit to Employees + Leave, publishes `PayslipIssued` through the **Outbox** |
 | **Identity.Api** | ASP.NET Core Identity, issues JWTs with roles | SQL Server (EF Core) | — |
-| **Notifications.Worker** | background worker, no HTTP endpoints | Redis (idempotency) | consumes RabbitMQ events, calls Employees with **Refit** |
+| **Notifications.Worker** | background worker, no HTTP endpoints, real emails with **MailKit** (Mailpit in Docker) | Redis (idempotency) | consumes RabbitMQ events, calls Employees with **Refit** |
 | **YarpApiGateway** | reverse proxy: routes, auth, rate limiting | — | the only public API entry |
 | **hr-ui** | Angular 22 (standalone, zoneless, signals) | — | calls the gateway only |
 
@@ -94,6 +94,7 @@ docker compose up -d --build  # first time: a few minutes
 | API gateway | http://localhost:8000 (`/api/...`, `/health/employees`, ...) |
 | Aspire dashboard (traces, logs, metrics) | http://localhost:18888 |
 | RabbitMQ UI | http://localhost:15672 (user `hrsystem`, password `RABBITMQ_PASSWORD`) |
+| **Mailpit** (fake inbox: every email the system sends) | http://localhost:8025 |
 
 As admin: create a department, hire employees (pick a manager), then create logins for them in
 `POST /api/auth/register` and make a manager with `POST /api/auth/users/{id}/roles` (see `Identity.Api.http`).
@@ -151,12 +152,12 @@ docs/                             ROADMAP.md, LEARNING.md, screenshots
 
 ## 🛠️ Tech stack
 C# · .NET 10 · ASP.NET Core (controllers + Minimal APIs) · Carter · MediatR · FluentValidation · Mapster · EF Core ·
-SQL Server · PostgreSQL · Marten · SQLite · gRPC / Protobuf · RabbitMQ · MassTransit · Refit · Polly · Redis · Scrutor · QuestPDF ·
+SQL Server · PostgreSQL · Marten · SQLite · gRPC / Protobuf · RabbitMQ · MassTransit · Refit · Polly · Redis · Scrutor · QuestPDF · MailKit · Mailpit ·
 ASP.NET Core Identity · JWT · YARP · OpenTelemetry · .NET Aspire dashboard · xUnit · Testcontainers ·
 Angular 22 · nginx · Docker · docker compose · GitHub Actions
 
 ## 🔮 Future ideas
-Performance reviews · multi-tenancy (SaaS) · Kubernetes · real email sending · refresh tokens.
+Performance reviews · multi-tenancy (SaaS) · Kubernetes · refresh tokens.
 
 ---
 

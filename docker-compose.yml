@@ -248,12 +248,24 @@ services:
       ServiceAccount__Email: "notifications@hrsystem.local"
       ServiceAccount__Password: ${NOTIFICATIONS_PASSWORD}
       ConnectionStrings__Redis: "redis:6379"
+      Email__Provider: "Smtp"          # really send, to Mailpit (a fake inbox for tests)
+      Email__SmtpHost: "mailpit"
+      Email__SmtpPort: "1025"
       <<: *message-broker
     depends_on:
       rabbitmq:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Mailpit: a FAKE mail server. It accepts every email and shows it in a web inbox: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    ports:
+      - "127.0.0.1:8025:8025"   # web inbox (SMTP 1025 stays inside the Docker network)
 
 volumes:
   employees-db-data:

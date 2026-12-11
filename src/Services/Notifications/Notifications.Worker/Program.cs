@@ -37,7 +37,12 @@ builder.Services.AddRefitClient<IEmployeesApi>()
     .AddHttpMessageHandler<ServiceTokenHandler>()
     .AddStandardResilienceHandler();
 
-builder.Services.AddSingleton<INotificationSender, LogNotificationSender>();
+// Email: "Log" = write to the log (default), "Smtp" = really send with MailKit (Docker uses Mailpit).
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+if (builder.Configuration["Email:Provider"] == "Smtp")
+    builder.Services.AddSingleton<INotificationSender, SmtpNotificationSender>();
+else
+    builder.Services.AddSingleton<INotificationSender, LogNotificationSender>();
 
 var host = builder.Build();
 host.Run();
