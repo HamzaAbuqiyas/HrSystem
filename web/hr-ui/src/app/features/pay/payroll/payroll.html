@@ -1,0 +1,56 @@
+<app-page-header title="Payroll" />
+
+<form class="card narrow" (ngSubmit)="run()">
+  <h3>Run payroll</h3>
+  <p class="muted small-note">Salaries come from Employees, unpaid leave days from Leave. Each employee gets a payslip and an email.</p>
+  <div class="row">
+    <label>Month
+      <select name="month" [(ngModel)]="month">
+        @for (m of months; track $index) { <option [ngValue]="$index + 1">{{ m }}</option> }
+      </select>
+    </label>
+    <label>Year <input name="year" type="number" [(ngModel)]="year" /></label>
+  </div>
+  <button type="submit" [disabled]="busy()">{{ busy() ? 'Running…' : 'Run payroll' }}</button>
+</form>
+
+<app-alerts [error]="error()" [success]="message()" />
+
+<h3>Past runs</h3>
+<table>
+  <thead><tr><th>Month</th><th>Employees</th><th>Working days</th><th>Total gross</th><th>Total net</th><th>Run by</th><th></th></tr></thead>
+  <tbody>
+    @for (r of runs(); track r.id) {
+      <tr [class.selected]="selected()?.summary?.id === r.id">
+        <td><b>{{ months[r.month - 1] }} {{ r.year }}</b></td>
+        <td>{{ r.employees }}</td>
+        <td>{{ r.workingDays }}</td>
+        <td>{{ r.totalGross | currency: 'USD' }}</td>
+        <td>{{ r.totalNet | currency: 'USD' }}</td>
+        <td class="muted">{{ r.createdBy }} · {{ r.createdAtUtc | date: 'short' }}</td>
+        <td><button class="small" (click)="open(r)">Payslips</button></td>
+      </tr>
+    } @empty { <tr><td colspan="7" class="muted">No payroll run yet.</td></tr> }
+  </tbody>
+</table>
+
+@if (selected(); as s) {
+  <h3>Payslips — {{ months[s.summary.month - 1] }} {{ s.summary.year }}</h3>
+  <table>
+    <thead><tr><th>Employee</th><th>Base</th><th>Unpaid days</th><th>Gross</th><th>Social sec.</th><th>Tax</th><th>Net</th><th></th></tr></thead>
+    <tbody>
+      @for (p of s.payslips; track p.id) {
+        <tr>
+          <td>{{ p.employeeName }}<br /><small class="muted">{{ p.jobTitle }} · {{ p.departmentName }}</small></td>
+          <td>{{ p.baseSalary | currency: 'USD' }}</td>
+          <td>{{ p.unpaidDays }}</td>
+          <td>{{ p.grossPay | currency: 'USD' }}</td>
+          <td>{{ p.socialSecurity | currency: 'USD' }}</td>
+          <td>{{ p.incomeTax | currency: 'USD' }}</td>
+          <td><b>{{ p.netPay | currency: 'USD' }}</b></td>
+          <td><button class="small secondary" (click)="download(p)">PDF</button></td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

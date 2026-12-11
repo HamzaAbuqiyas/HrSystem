@@ -1,0 +1,46 @@
+@if (series().length > 1) {
+  <div class="legend-row">
+    @for (s of series(); track s.key) { <span class="legend-item"><i [style.background]="s.color"></i>{{ s.name }}</span> }
+    <button class="small secondary table-toggle" (click)="asTable.set(!asTable())">{{ asTable() ? 'Show as chart' : 'Show as table' }}</button>
+  </div>
+}
+
+@if (asTable()) {
+  <table class="compact">
+    <thead><tr><th>{{ unitLabel() }}</th>@for (s of series(); track s.key) { <th>{{ s.name }}</th> }<th>Total</th></tr></thead>
+    <tbody>
+      @for (c of columns(); track c.label) {
+        <tr><td>{{ c.fullLabel }}</td>@for (s of series(); track s.key) { <td>{{ c.values[s.key] }}</td> }<td><b>{{ total(c) }}</b></td></tr>
+      }
+    </tbody>
+  </table>
+} @else {
+  <div class="col-chart">
+    <div class="col-grid">
+      @for (t of ticks(); track t) { <div class="col-gridline" [style.bottom.%]="(t / scaleMax()) * 100"><span>{{ t }}</span></div> }
+    </div>
+    <div class="col-plot">
+      @for (c of columns(); track c.label; let i = $index) {
+        <div class="col-slot" tabindex="0" [attr.aria-label]="describe(c)"
+             (mouseenter)="hover.set(i)" (mouseleave)="hover.set(null)" (focus)="hover.set(i)" (blur)="hover.set(null)">
+          @if (total(c) > 0 && showTotals()) { <span class="col-total" [style.bottom.%]="(total(c) / scaleMax()) * 100">{{ total(c) }}</span> }
+          <div class="col-stack" [style.height.%]="(total(c) / scaleMax()) * 100">
+            @for (s of stackOrder(); track s.key) {
+              @if (c.values[s.key] > 0) { <div class="col-seg" [style.background]="s.color" [style.flex-grow]="c.values[s.key]"></div> }
+            }
+          </div>
+          @if (hover() === i) {
+            <div class="col-tip" [class.left]="i > columns().length / 2">
+              <b>{{ c.fullLabel }}</b>
+              @for (s of series(); track s.key) {
+                <span>@if (series().length > 1) { <i [style.background]="s.color"></i> }{{ s.name }}: <b>{{ c.values[s.key] }}</b></span>
+              }
+              @if (series().length > 1) { <span class="muted">Total: {{ total(c) }}</span> }
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <div class="col-axis">@for (c of columns(); track c.label) { <span>{{ c.label }}</span> }</div>
+  </div>
+}

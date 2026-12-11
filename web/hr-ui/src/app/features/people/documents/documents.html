@@ -1,0 +1,26 @@
+<section class="card">
+  <h3>Documents</h3>
+  <form class="toolbar" (ngSubmit)="upload()">
+    <select name="cat" [(ngModel)]="category">
+      @for (c of categories(); track c.id) { <option [value]="c.name">{{ label(c.name) }}</option> }
+    </select>
+    <input #picker type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" (change)="pick(picker.files)" />
+    <button type="submit" class="small" [disabled]="!file || busy()">{{ busy() ? 'Uploading…' : 'Upload' }}</button>
+  </form>
+  <p class="muted small-note">PDF, PNG or JPG, 5 MB max.</p>
+  <app-alerts [error]="error()" />
+
+  <table class="compact">
+    <tbody>
+      @for (d of documents(); track d.id) {
+        <tr>
+          <td>📄 <a href="" (click)="$event.preventDefault(); download(d)">{{ d.fileName }}</a></td>
+          <td><span class="badge">{{ label(d.category) }}</span></td>
+          <td class="muted">{{ size(d.sizeBytes) }}</td>
+          <td class="muted">{{ d.uploadedAtUtc | date: 'mediumDate' }} · {{ d.uploadedBy }}</td>
+          @if (auth.isAdmin()) { <td><button class="small danger" (click)="remove(d)">Delete</button></td> }
+        </tr>
+      } @empty { <tr><td class="muted">No documents yet.</td></tr> }
+    </tbody>
+  </table>
+</section>

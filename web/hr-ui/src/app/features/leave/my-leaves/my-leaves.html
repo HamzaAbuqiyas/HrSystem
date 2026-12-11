@@ -1,0 +1,59 @@
+<app-page-header title="Leave" />
+
+@if (!employeeId && !auth.isManagerOrAdmin()) {
+  <p class="muted">Your login is not linked to an employee record.</p>
+} @else {
+  <div class="balances">
+    @for (b of balances(); track b.leaveType) {
+      <div class="card balance">
+        <span class="muted">{{ b.leaveType }} {{ year }}</span>
+        <span class="big">{{ b.remaining }}</span>
+        <span class="muted">of {{ b.entitled }} days left</span>
+        <div class="bar"><div class="used" [style.width.%]="pct(b.used, b.entitled)"></div><div class="pending" [style.width.%]="pct(b.pending, b.entitled)"></div></div>
+        <small class="muted">{{ b.used }} taken · {{ b.pending }} pending</small>
+      </div>
+    }
+  </div>
+  <p class="muted small-note">Only working days count: weekends and public holidays are free.</p>
+
+  <form class="card narrow" (ngSubmit)="request()">
+    <h3>Request a leave</h3>
+    @if (auth.isManagerOrAdmin()) {
+      <label>For
+        <select name="employee" [(ngModel)]="employeeId" (ngModelChange)="loadHistory()">
+          @for (e of employees(); track e.id) { <option [value]="e.id">{{ e.firstName }} {{ e.lastName }}</option> }
+        </select>
+      </label>
+    }
+    <label>Type
+      <select name="type" [(ngModel)]="form.type">
+        @for (t of types(); track t.name) { <option [value]="t.name">{{ t.name }}{{ t.isPaid ? '' : ' (unpaid)' }}</option> }
+      </select>
+    </label>
+    <div class="row">
+      <label>From <input name="start" type="date" [(ngModel)]="form.startDate" required /></label>
+      <label>To <input name="end" type="date" [(ngModel)]="form.endDate" required /></label>
+    </div>
+    <label>Reason <input name="reason" [(ngModel)]="form.reason" required maxlength="500" /></label>
+    <button type="submit">Send request</button>
+  </form>
+
+  <app-alerts [error]="error()" [success]="message()" />
+
+  <h3>History</h3>
+  <table>
+    <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      @for (l of leaves(); track l.id) {
+        <tr>
+          <td>{{ l.type }}</td><td>{{ l.startDate }}</td><td>{{ l.endDate }}</td><td>{{ l.days }}</td>
+          <td>{{ l.reason }}</td>
+          <td><span class="badge" [class]="l.status.toLowerCase()">{{ l.status }}</span></td>
+          <td>@if (l.status === 'Pending') { <button class="small" (click)="cancel(l)">Cancel</button> }</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="muted">No leaves yet.</td></tr>
+      }
+    </tbody>
+  </table>
+}

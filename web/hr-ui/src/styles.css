@@ -357,7 +357,7 @@ tr.sub td { background: var(--surface-2, #f8fafc); font-size: .85rem; }
 .bell-item:last-child { border-bottom: 0; }
 .bell-item p { margin: 0 0 .2rem; font-size: .875rem; }
 .bell-item.new { background: var(--primary-soft); }
-.stat-label, .stat-value { display: block; }
+.stat-label, .stat-value, .stat-note { display: block; }
 .job > button { align-self: flex-start; width: auto; }
 .tl-row { padding: .6rem 0; }
 .tl-body button { padding: 0; margin-top: .1rem; font-size: .75rem; color: var(--primary); background: none; }

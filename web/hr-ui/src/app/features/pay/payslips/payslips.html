@@ -1,0 +1,15 @@
+<app-page-header title="My payslips" />
+<app-alerts [error]="error()" />
+<div class="payslips">
+  @for (p of payslips(); track p.id) {
+    <div class="card payslip">
+      <span class="muted">{{ monthName(p) }}</span>
+      <span class="big">{{ p.netPay | currency: 'USD' }}</span>
+      <small class="muted">net · gross {{ p.grossPay | currency: 'USD' }}
+        @if (p.unpaidDays) { · {{ p.unpaidDays }} unpaid day(s) }</small>
+      <button class="small secondary" (click)="download(p)">⬇ Download PDF</button>
+    </div>
+  } @empty {
+    <p class="muted">No payslips yet. They appear here after HR runs the monthly payroll.</p>
+  }
+</div>

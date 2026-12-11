@@ -1,0 +1,32 @@
+<form (ngSubmit)="save.emit(form)" class="form">
+  <div class="row">
+    <label>First name <input name="firstName" [(ngModel)]="form.firstName" required /></label>
+    <label>Last name <input name="lastName" [(ngModel)]="form.lastName" required /></label>
+  </div>
+  <div class="row">
+    <label>Email <input name="email" type="email" [(ngModel)]="form.email" required /></label>
+    <label>Phone <input name="phone" [(ngModel)]="form.phoneNumber" /></label>
+  </div>
+  <div class="row">
+    <label>Job title <input name="jobTitle" [(ngModel)]="form.jobTitle" required /></label>
+    <label>Monthly salary <input name="salary" type="number" min="0" step="0.01" [(ngModel)]="form.monthlySalary" required /></label>
+  </div>
+  <div class="row">
+    <label>Hire date <input name="hireDate" type="date" [(ngModel)]="form.hireDate" required /></label>
+    <label>Date of birth <input name="dob" type="date" [(ngModel)]="form.dateOfBirth" /></label>
+  </div>
+  <div class="row">
+    <label>Department
+      <select name="departmentId" [(ngModel)]="form.departmentId" required>
+        @for (d of departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+      </select>
+    </label>
+    <label>Manager
+      <select name="managerId" [(ngModel)]="form.managerId">
+        <option [ngValue]="null">— none —</option>
+        @for (e of managers(); track e.id) { <option [ngValue]="e.id">{{ e.firstName }} {{ e.lastName }}</option> }
+      </select>
+    </label>
+  </div>
+  <button type="submit">{{ submitLabel() }}</button>
+</form>

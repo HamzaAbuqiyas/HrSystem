@@ -1,0 +1,46 @@
+<div class="viz-root">
+  <h2>Reports</h2>
+  <app-alerts [error]="error()" />
+
+  @if (employees(); as e) {
+    <div class="kpis">
+      <div class="kpi"><span class="kpi-label">Active employees</span><span class="kpi-value">{{ e.activeEmployees }}</span>
+        <span class="kpi-note">{{ e.inactiveEmployees }} inactive</span></div>
+      <div class="kpi"><span class="kpi-label">Departments</span><span class="kpi-value">{{ e.departments }}</span></div>
+      <div class="kpi"><span class="kpi-label">Monthly payroll</span><span class="kpi-value">{{ e.monthlyPayroll | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+        <span class="kpi-note">base salaries, before tax</span></div>
+      <div class="kpi"><span class="kpi-label">Average tenure</span><span class="kpi-value">{{ e.averageTenureYears | number: '1.1-1' }}</span>
+        <span class="kpi-note">years</span></div>
+      @if (leave(); as l) {
+        <div class="kpi"><span class="kpi-label">On leave today</span><span class="kpi-value">{{ l.onLeaveToday }}</span></div>
+        <div class="kpi"><span class="kpi-label">Pending requests</span><span class="kpi-value">{{ l.pendingRequests }}</span></div>
+      }
+    </div>
+
+    <div class="grid">
+      <section class="card chart-card">
+        <h3>Headcount by department</h3>
+        <app-bar-list [items]="headcount()" />
+      </section>
+      <section class="card chart-card">
+        <h3>Monthly payroll by department</h3>
+        <app-bar-list [items]="payroll()" />
+      </section>
+    </div>
+  }
+
+  <section class="card chart-card">
+    <div class="title-row">
+      <h3>Approved leave days per month</h3>
+      <select [ngModel]="year()" (ngModelChange)="changeYear($event)" name="year">
+        @for (y of years; track y) { <option [ngValue]="y">{{ y }}</option> }
+      </select>
+    </div>
+    <app-column-chart [series]="leaveSeries()" [columns]="leaveColumns()" unitLabel="Month" />
+  </section>
+
+  <section class="card chart-card">
+    <h3>New hires, last 12 months</h3>
+    <app-column-chart [series]="hiresSeries" [columns]="hireColumns()" unitLabel="Month" />
+  </section>
+</div>

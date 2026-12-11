@@ -1,0 +1,12 @@
+<div class="org-node">
+  <a class="org-box" [routerLink]="['/employees', node().id]">
+    <b>{{ node().name }}</b>
+    <span>{{ node().jobTitle }}</span>
+    <small>{{ node().departmentName }}</small>
+  </a>
+  @if (node().reports.length) {
+    <div class="org-children">
+      @for (child of node().reports; track child.id) { <app-org-node [node]="child" /> }
+    </div>
+  }
+</div>

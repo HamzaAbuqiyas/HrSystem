@@ -1,0 +1,69 @@
+<app-page-header title="Goals" subtitle="Objectives for the quarter, each measured by 1 to 5 key results. Update the numbers as you go.">
+  <div class="toolbar" style="margin:0">
+    @if (auth.isManagerOrAdmin()) {
+      <select [ngModel]="who()" (ngModelChange)="who.set($event); load()" aria-label="Employee">
+        @if (me) { <option [ngValue]="null">My goals</option> }
+        @for (e of employees(); track e.id) { @if (e.id !== me) { <option [ngValue]="e.id">{{ e.firstName }} {{ e.lastName }}</option> } }
+      </select>
+    }
+    <select [ngModel]="period()" (ngModelChange)="period.set($event); load()" aria-label="Quarter">
+      @for (p of periods; track p.label) { <option [ngValue]="p">{{ p.label }}</option> }
+    </select>
+    <button (click)="showNew.set(!showNew())"><app-icon name="plus" [size]="16" /> New goal</button>
+  </div>
+</app-page-header>
+<app-alerts [error]="error()" />
+
+@if (showNew()) {
+  <form class="card" (ngSubmit)="create()">
+    <h3>New goal for {{ period().label }}</h3>
+    <label>Objective <input name="title" [(ngModel)]="form.title" required maxlength="200" placeholder="Make the HR portal faster" /></label>
+    <label>Why it matters <input name="desc" [(ngModel)]="form.description" maxlength="2000" /></label>
+    <p class="section-title">Key results</p>
+    @for (k of form.keyResults; track $index) {
+      <div class="row kr-row">
+        <label>Measure <input [name]="'krt' + $index" [(ngModel)]="k.title" required maxlength="200" placeholder="Page load time" /></label>
+        <label>From <input [name]="'krs' + $index" type="number" [(ngModel)]="k.start" required /></label>
+        <label>To <input [name]="'krg' + $index" type="number" [(ngModel)]="k.target" required /></label>
+        <label>Unit <input [name]="'kru' + $index" [(ngModel)]="k.unit" maxlength="20" placeholder="ms, %, deals" /></label>
+        @if (form.keyResults.length > 1) { <button type="button" class="ghost small" (click)="form.keyResults.splice($index, 1)" aria-label="Remove key result">✕</button> }
+      </div>
+    }
+    <div class="row-end">
+      @if (form.keyResults.length < 5) { <button type="button" class="secondary" (click)="form.keyResults.push(newKr())">+ Key result</button> }
+      <span class="topbar-spacer"></span>
+      <button type="button" class="ghost" (click)="showNew.set(false)">Cancel</button><button type="submit">Save goal</button>
+    </div>
+  </form>
+}
+
+@if (goals().length) {
+  <div class="stats">
+    <app-stat-card icon="target" label="Goals this quarter" [value]="goals().length" />
+    <app-stat-card icon="chart" tone="green" label="Average progress" [value]="average() + '%'" />
+  </div>
+}
+
+<div class="goal-grid">
+  @for (g of goals(); track g.id) {
+    <article class="card goal">
+      <header>
+        <div><h3>{{ g.title }}</h3>@if (g.description) { <p class="muted">{{ g.description }}</p> }</div>
+        <div class="ring" [style.--p]="g.progress"><span>{{ g.progress }}%</span></div>
+      </header>
+      @for (k of g.keyResults; track k.id) {
+        <div class="kr">
+          <div class="kr-top"><span>{{ k.title }}</span><small class="muted">{{ k.start }} → {{ k.target }} {{ k.unit }}</small></div>
+          <div class="kr-bottom">
+            <div class="progress"><div [style.width.%]="k.progress"></div></div>
+            <input type="number" [value]="k.current" (change)="update(k, $event)" [attr.aria-label]="'Current value of ' + k.title" />
+            <small>{{ k.unit }}</small>
+          </div>
+        </div>
+      }
+      <div class="row-end"><button class="ghost small" (click)="remove(g)">Delete goal</button></div>
+    </article>
+  } @empty {
+    <div class="card empty"><app-icon name="target" [size]="36" /><p>No goals for {{ period().label }} yet.</p></div>
+  }
+</div>

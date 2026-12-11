@@ -1,0 +1,72 @@
+<app-page-header [title]="auth.isManagerOrAdmin() ? 'Onboarding & offboarding' : 'My onboarding'" [subtitle]="auth.isManagerOrAdmin() ? 'Checklists appear by themselves when someone is hired or leaves (events from the Employees service).' : 'Your first steps with us. Tick your own tasks when they are done.'">
+  @if (auth.isManagerOrAdmin()) {
+    <div class="seg">
+      <button [class.on]="tab() === 'active'" (click)="show('active')">In progress</button>
+      <button [class.on]="tab() === 'all'" (click)="show('all')">All</button>
+      @if (auth.isAdmin()) { <button [class.on]="tab() === 'templates'" (click)="show('templates')">Templates</button> }
+    </div>
+  }
+</app-page-header>
+<app-alerts [error]="error()" />
+
+@if (tab() === 'templates') {
+  <form class="card" (ngSubmit)="addTemplate()">
+    <h3>Add a task to the templates</h3>
+    <div class="row">
+      <label>Checklist <select name="kind" [(ngModel)]="tpl.kind"><option>Onboarding</option><option>Offboarding</option></select></label>
+      <label>Owner <select name="owner" [(ngModel)]="tpl.owner">@for (o of owners; track o) { <option>{{ o }}</option> }</select></label>
+      <label>Due (days from the start date) <input name="off" type="number" min="-60" max="180" [(ngModel)]="tpl.dueOffsetDays" /></label>
+    </div>
+    <label>Task <input name="title" [(ngModel)]="tpl.title" required maxlength="200" placeholder="Order business cards" /></label>
+    <div class="row-end"><button type="submit">Add</button></div>
+  </form>
+  @for (kind of ['Onboarding', 'Offboarding']; track kind) {
+    <p class="section-title">{{ kind }}</p>
+    <table>
+      <thead><tr><th>Task</th><th>Owner</th><th>Due</th><th></th></tr></thead>
+      <tbody>
+        @for (t of templatesOf(kind); track t.id) {
+          <tr><td>{{ t.title }}</td><td><span class="owner" [attr.data-owner]="t.owner">{{ t.owner }}</span></td>
+            <td>{{ offset(t.dueOffsetDays) }}</td><td class="actions"><button class="small ghost" (click)="removeTemplate(t)">Remove</button></td></tr>
+        }
+      </tbody>
+    </table>
+  }
+} @else {
+  @for (c of checklists(); track c.id) {
+    <article class="card checklist">
+      <header class="checklist-head" (click)="toggleOpen(c.id)">
+        <span class="avatar sm">{{ initials(c.employeeName) }}</span>
+        <div class="grow">
+          <b>@if (auth.isManagerOrAdmin()) { <a [routerLink]="['/employees', c.employeeId]" (click)="$event.stopPropagation()">{{ c.employeeName }}</a> } @else { {{ c.kind }} checklist }</b>
+          <small class="muted">
+            <span class="badge" [class.info]="c.kind === 'Onboarding'" [class.pending]="c.kind === 'Offboarding'">{{ c.kind }}</span>
+            {{ c.kind === 'Onboarding' ? 'Started' : 'Leaving' }} {{ c.startDate | date: 'MMM d, y' }}
+            @if (c.overdue) { · <span class="danger-text">{{ c.overdue }} overdue</span> }
+            @if (c.completedAtUtc) { · ✅ done {{ c.completedAtUtc | date: 'MMM d' }} }
+          </small>
+        </div>
+        <div class="progress-wrap"><div class="progress"><div [style.width.%]="c.progress"></div></div><b>{{ c.progress }}%</b></div>
+      </header>
+      @if (open().includes(c.id)) {
+        <div class="owners">
+          @for (o of owners; track o) {
+            @if (tasksOf(c, o).length) {
+              <div class="owner-col">
+                <p class="owner-title"><span class="owner" [attr.data-owner]="o">{{ o }}</span></p>
+                @for (t of tasksOf(c, o); track t.id) {
+                  <label class="task" [class.done]="t.doneAtUtc" [class.late]="!t.doneAtUtc && t.dueDate < today">
+                    <input type="checkbox" [checked]="!!t.doneAtUtc" [disabled]="!canTick(c, t)" (change)="tick(c, t)" />
+                    <span>{{ t.title }}<small>due {{ t.dueDate | date: 'MMM d' }}@if (t.doneBy) { · {{ t.doneBy }} }</small></span>
+                  </label>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+    </article>
+  } @empty {
+    <div class="card empty"><app-icon name="clipboard" [size]="36" /><p>No checklists {{ tab() === 'active' ? 'in progress' : 'yet' }}.</p></div>
+  }
+}

@@ -1,0 +1,17 @@
+<div class="bell">
+  <button class="ghost icon-btn" (click)="toggle()" aria-label="Notifications" [attr.aria-expanded]="open()">
+    <app-icon name="bell" />
+    @if (unread() > 0) { <span class="bell-count">{{ unread() > 9 ? '9+' : unread() }}</span> }
+  </button>
+  @if (open()) {
+    <div class="bell-panel" role="dialog" aria-label="Notifications">
+      <header><b>Notifications</b></header>
+      @for (n of items(); track n.id) {
+        <div class="bell-item" [class.new]="n.occurredOnUtc > seenAt()">
+          <p>{{ n.message }}</p>
+          <small class="muted">{{ n.occurredOnUtc | date: 'MMM d, HH:mm' }} · {{ n.source }}</small>
+        </div>
+      } @empty { <p class="empty">You're all caught up.</p> }
+    </div>
+  }
+</div>

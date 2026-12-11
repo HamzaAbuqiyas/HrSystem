@@ -1,0 +1,84 @@
+<app-page-header title="Performance reviews" />
+<app-alerts [error]="error()" [success]="message()" />
+
+@if (auth.user()?.employeeId) {
+  <h3>My reviews</h3>
+  <div class="review-list">
+    @for (r of mine(); track r.id) {
+      <article class="card review">
+        <header class="review-head">
+          <b>Q{{ r.quarter }} {{ r.year }}</b>
+          <span class="stars" [attr.aria-label]="r.rating + ' out of 5'">{{ stars(r.rating) }}</span>
+          <span class="badge" [class.approved]="r.status === 'Acknowledged'" [class.pending]="r.status === 'Submitted'">{{ r.status }}</span>
+        </header>
+        <p class="muted">By {{ r.reviewerName }} · {{ r.submittedAtUtc | date: 'mediumDate' }}</p>
+        <p><b>Strengths</b><br />{{ r.strengths }}</p>
+        @if (r.improvements) { <p><b>To improve</b><br />{{ r.improvements }}</p> }
+        @if (r.goals) { <p><b>Goals</b><br />{{ r.goals }}</p> }
+        @if (r.status === 'Submitted') {
+          <form class="row" (ngSubmit)="acknowledge(r)">
+            <input name="c{{ r.id }}" placeholder="Your comment (optional)" [(ngModel)]="comments[r.id]" />
+            <button type="submit" class="small">I've read it</button>
+          </form>
+        } @else if (r.employeeComment) {
+          <p class="muted">Your comment: “{{ r.employeeComment }}”</p>
+        }
+      </article>
+    } @empty { <p class="muted">No reviews yet.</p> }
+  </div>
+}
+
+@if (auth.isManagerOrAdmin()) {
+  <h3>{{ auth.isAdmin() ? 'All employees' : 'My team' }}</h3>
+  <form class="card toolbar" (ngSubmit)="start()">
+    <select name="emp" [(ngModel)]="newEmployeeId" required>
+      <option value="" disabled>Choose an employee…</option>
+      @for (e of team(); track e.id) { <option [value]="e.id">{{ e.firstName }} {{ e.lastName }} — {{ e.jobTitle }}</option> }
+    </select>
+    <select name="q" [(ngModel)]="newQuarter">@for (q of [1, 2, 3, 4]; track q) { <option [ngValue]="q">Q{{ q }}</option> }</select>
+    <input name="y" type="number" [(ngModel)]="newYear" style="width: 6rem" />
+    <button type="submit" class="small" [disabled]="!newEmployeeId">Start review</button>
+  </form>
+
+  <table>
+    <thead><tr><th>Employee</th><th>Quarter</th><th>Rating</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      @for (r of teamReviews(); track r.id) {
+        <tr [class.selected]="editing()?.id === r.id">
+          <td>{{ r.employeeName }}</td><td>Q{{ r.quarter }} {{ r.year }}</td><td class="stars">{{ stars(r.rating) }}</td>
+          <td><span class="badge" [class.approved]="r.status === 'Acknowledged'" [class.pending]="r.status === 'Submitted'">{{ r.status }}</span></td>
+          <td><button class="small secondary" (click)="edit(r)">{{ r.status === 'Draft' ? 'Write' : 'View' }}</button></td>
+        </tr>
+      } @empty { <tr><td colspan="5" class="muted">No reviews yet. Start one above.</td></tr> }
+    </tbody>
+  </table>
+
+  @if (editing(); as r) {
+    <section class="card">
+      <h3>{{ r.employeeName }} — Q{{ r.quarter }} {{ r.year }}</h3>
+      @if (r.status === 'Draft') {
+        <form class="form" (ngSubmit)="save(false)">
+          <label>Rating
+            <select name="rating" [(ngModel)]="draft.rating">
+              <option [ngValue]="null">—</option>
+              @for (n of [5, 4, 3, 2, 1]; track n) { <option [ngValue]="n">{{ stars(n) }} ({{ labels[n] }})</option> }
+            </select>
+          </label>
+          <label>Strengths <textarea name="s" rows="3" [(ngModel)]="draft.strengths"></textarea></label>
+          <label>To improve <textarea name="i" rows="3" [(ngModel)]="draft.improvements"></textarea></label>
+          <label>Goals for next quarter <textarea name="g" rows="3" [(ngModel)]="draft.goals"></textarea></label>
+          <div class="row">
+            <button type="submit" class="secondary">Save draft</button>
+            <button type="button" (click)="save(true)">Submit to {{ r.employeeName }}</button>
+          </div>
+        </form>
+      } @else {
+        <p class="stars">{{ stars(r.rating) }}</p>
+        <p><b>Strengths</b><br />{{ r.strengths }}</p>
+        @if (r.improvements) { <p><b>To improve</b><br />{{ r.improvements }}</p> }
+        @if (r.goals) { <p><b>Goals</b><br />{{ r.goals }}</p> }
+        <p class="muted">{{ r.employeeComment ? 'Employee comment: “' + r.employeeComment + '”' : r.status === 'Submitted' ? 'Not acknowledged yet.' : '' }}</p>
+      }
+    </section>
+  }
+}

@@ -1,0 +1,6 @@
+<span class="stat-icon {{ tone() }}"><app-icon [name]="icon()" /></span>
+<div>
+  <span class="stat-label">{{ label() }}</span>
+  <b class="stat-value">{{ value() ?? '—' }}</b>
+  @if (note()) { <span class="stat-note">{{ note() }}</span> }
+</div>

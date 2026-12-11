@@ -1,0 +1,6 @@
+<div>
+  <h2>{{ title() }}</h2>
+  @if (subtitle()) { <p>{{ subtitle() }}</p> }
+  <ng-content select="[subtitle]" />
+</div>
+<ng-content />

@@ -1,0 +1,5 @@
+<app-page-header title="Org chart" subtitle="Who reports to whom. Click a person to open their profile." />
+<app-alerts [error]="error()" />
+<div class="org-chart">
+  @for (root of roots(); track root.id) { <app-org-node [node]="root" /> }
+</div>

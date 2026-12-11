@@ -1,0 +1,95 @@
+<app-page-header title="Recruitment">
+  <p subtitle>Open positions and the hiring pipeline. Candidates apply on the public <a routerLink="/careers">careers page</a>.</p>
+  @if (auth.isAdmin()) { <button (click)="showNew.set(!showNew())"><app-icon name="plus" [size]="16" /> New job opening</button> }
+</app-page-header>
+
+<app-alerts [error]="error()" [success]="message()" />
+
+@if (showNew()) {
+  <form class="card" (ngSubmit)="createJob()">
+    <h3>New job opening</h3>
+    <div class="row">
+      <label>Title <input name="title" [(ngModel)]="job.title" required maxlength="100" /></label>
+      <label>Department
+        <select name="dep" [(ngModel)]="job.departmentId" required>
+          @for (d of departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+        </select>
+      </label>
+      <label>Location <input name="loc" [(ngModel)]="job.location" required maxlength="100" placeholder="Amman (hybrid)" /></label>
+      <label>Type
+        <select name="type" [(ngModel)]="job.employmentType">
+          @for (t of employmentTypes(); track t.id) { <option [value]="t.name">{{ label(t.name) }}</option> }
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label>Salary from ($/month) <input name="min" type="number" min="0" [(ngModel)]="job.salaryMin" /></label>
+      <label>Salary to ($/month) <input name="max" type="number" min="0" [(ngModel)]="job.salaryMax" /></label>
+    </div>
+    <label>Description <textarea name="desc" rows="3" [(ngModel)]="job.description" maxlength="4000"></textarea></label>
+    <div class="row-end"><button type="button" class="ghost" (click)="showNew.set(false)">Cancel</button><button type="submit">Publish</button></div>
+  </form>
+}
+
+<div class="job-tabs">
+  @for (j of jobs(); track j.id) {
+    <button class="job-tab" [class.active]="selected()?.id === j.id" (click)="select(j)">
+      <b>{{ j.title }}</b>
+      <small>{{ j.departmentName }} · {{ total(j) }} candidates @if (j.status === 'Closed') { · closed }</small>
+    </button>
+  } @empty {
+    <div class="card empty"><app-icon name="briefcase" [size]="36" /><p>No job openings yet.</p></div>
+  }
+</div>
+
+@if (selected(); as j) {
+  <div class="toolbar">
+    <span class="muted">{{ j.location }} · {{ label(j.employmentType) }} · rejected: {{ j.pipeline.Rejected }}</span>
+    <span class="topbar-spacer"></span>
+    @if (auth.isAdmin() && j.status === 'Open') { <button class="secondary small" (click)="closeJob(j)">Close this job</button> }
+  </div>
+  <div class="board">
+    @for (stage of stages; track stage) {
+      <section class="lane">
+        <header><b>{{ stage }}</b><span class="count">{{ byStage()[stage].length }}</span></header>
+        @for (c of byStage()[stage]; track c.id) {
+          <div class="cand">
+            <div class="cand-top"><span class="avatar sm">{{ initials(c.fullName) }}</span>
+              <div><b>{{ c.fullName }}</b><small class="muted">{{ c.email }}</small></div></div>
+            <div class="stars">
+              @for (n of [1,2,3,4,5]; track n) {
+                <button class="star" [class.on]="(c.rating ?? 0) >= n" (click)="rate(c, n)" [disabled]="stage === 'Hired'" [attr.aria-label]="n + ' stars'">★</button>
+              }
+            </div>
+            @if (c.coverLetter) { <p class="cand-note">“{{ c.coverLetter }}”</p> }
+            @if (c.notes) { <p class="cand-note"><b>Notes:</b> {{ c.notes }}</p> }
+            @if (stage === 'Hired' && c.hiredEmployeeId) {
+              <a class="small" [routerLink]="['/employees', c.hiredEmployeeId]">Open employee profile →</a>
+            } @else if (hiring() === c.id) {
+              <form class="hire" (ngSubmit)="hire(c)">
+                <label>Start date <input name="hd" type="date" [(ngModel)]="hireForm.hireDate" required /></label>
+                <label>Monthly salary <input name="sal" type="number" min="0" [(ngModel)]="hireForm.monthlySalary" required /></label>
+                <label>Manager
+                  <select name="mgr" [(ngModel)]="hireForm.managerId">
+                    <option [ngValue]="null">— none —</option>
+                    @for (e of employees(); track e.id) { <option [ngValue]="e.id">{{ e.firstName }} {{ e.lastName }}</option> }
+                  </select>
+                </label>
+                <div class="row-end"><button type="button" class="ghost small" (click)="hiring.set(null)">Cancel</button><button class="small" type="submit">Create employee</button></div>
+              </form>
+            } @else {
+              <div class="cand-actions">
+                @if (stage === 'Offer') {
+                  @if (auth.isAdmin()) { <button class="small" (click)="startHire(c)">Hire</button> }
+                } @else if (next(stage); as n) {
+                  <button class="small secondary" (click)="move(c, n)">→ {{ n }}</button>
+                }
+                <button class="small ghost" (click)="reject(c)">Reject</button>
+              </div>
+            }
+          </div>
+        } @empty { <p class="lane-empty">—</p> }
+      </section>
+    }
+  </div>
+}

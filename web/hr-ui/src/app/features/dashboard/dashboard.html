@@ -1,0 +1,76 @@
+<section class="hero">
+  <div>
+    <h2>{{ greeting() }}{{ firstName() ? ', ' + firstName() : '' }} 👋</h2>
+    <p>{{ now | date: 'EEEE, MMMM d' }} · {{ auth.user()?.roles?.join(' · ') }}</p>
+  </div>
+  @if (auth.user()?.employeeId; as employeeId) {
+    <div class="clock-card">
+      <app-icon name="clock" [size]="22" />
+      @if (today(); as record) {
+        @if (record.checkOutUtc) {
+          <div><small>Done for today</small><br /><b>{{ record.hoursWorked }} h worked</b></div>
+        } @else {
+          <div><small>Checked in at</small><br /><b>{{ record.checkInUtc | date: 'shortTime' }}</b></div>
+          <button class="small" (click)="checkOut(employeeId)">Check out</button>
+        }
+      } @else {
+        <div><small>Not checked in</small><br /><b>Start your day</b></div>
+        <button class="small" (click)="checkIn(employeeId)">Check in</button>
+      }
+    </div>
+  }
+</section>
+<app-alerts [error]="error()" />
+
+<div class="stats">
+  @if (auth.user()?.employeeId) {
+    <app-stat-card icon="leave" [label]="(mainBalance()?.leaveType ?? 'Leave') + ' left'" [value]="mainBalance()?.remaining" note="days this year" />
+    <app-stat-card icon="clock" tone="amber" label="Pending requests" [value]="pending()" note="waiting for approval" />
+  }
+  @if (auth.isManagerOrAdmin()) {
+    <app-stat-card icon="users" tone="green" label="Active employees" [value]="employeeCount()" note="in the company" />
+    <app-stat-card icon="check" tone="rose" label="Checked in today" [value]="presentToday()" [note]="'of ' + employeeCount() + ' people'" />
+  }
+</div>
+
+@if (survey(); as sv) {
+  <a class="card survey-prompt" routerLink="/surveys">
+    <span class="stat-icon amber"><app-icon name="poll" /></span>
+    <span><b>Quick anonymous survey</b><small>{{ sv.question }}</small></span><app-icon name="arrow" />
+  </a>
+}
+
+<div class="grid wide-first">
+  <section class="card">
+    <div class="card-head"><h3>Announcements</h3><a routerLink="/news" class="small">All →</a></div>
+    @for (a of news(); track a.id) {
+      <div class="news-line"><span class="cat" [attr.data-cat]="a.category">{{ a.category }}</span>
+        <div><b>{{ a.title }}</b><p class="muted">{{ a.body }}</p><small class="muted">{{ a.publishedAtUtc | date: 'MMM d' }}</small></div></div>
+    } @empty { <p class="muted">No news yet.</p> }
+  </section>
+  <section class="card">
+    <div class="card-head"><h3>Celebrations in {{ now | date: 'MMMM' }}</h3></div>
+    @for (c of celebrations(); track c.key) {
+      <div class="celebration"><span class="avatar sm">{{ c.initials }}</span>
+        <div><b>{{ c.name }}</b><small class="muted">{{ c.what }} · {{ c.day }}</small></div><span>{{ c.emoji }}</span></div>
+    } @empty { <p class="muted">No birthdays or work anniversaries this month.</p> }
+  </section>
+</div>
+
+<p class="section-title">Quick actions</p>
+<div class="quick">
+  @if (auth.user()?.employeeId) {
+    <a routerLink="/leaves"><span class="stat-icon"><app-icon name="plus" /></span><span>Request leave<small>Pick a leave type and dates</small></span></a>
+    <a routerLink="/payslips"><span class="stat-icon green"><app-icon name="wallet" /></span><span>My payslips<small>Download PDFs</small></span></a>
+    <a routerLink="/reviews"><span class="stat-icon amber"><app-icon name="star" /></span><span>My reviews<small>Feedback from your manager</small></span></a>
+  }
+  <a routerLink="/calendar"><span class="stat-icon"><app-icon name="calendar" /></span><span>Team calendar<small>Who is away</small></span></a>
+  @if (auth.isManagerOrAdmin()) {
+    <a routerLink="/approvals"><span class="stat-icon amber"><app-icon name="check" /></span><span>Approvals<small>Leave requests to review</small></span></a>
+  }
+  @if (auth.isAdmin()) {
+    <a routerLink="/employees"><span class="stat-icon green"><app-icon name="users" /></span><span>Hire someone<small>Add an employee</small></span></a>
+    <a routerLink="/payroll"><span class="stat-icon rose"><app-icon name="payroll" /></span><span>Run payroll<small>Monthly salaries</small></span></a>
+    <a routerLink="/reports"><span class="stat-icon"><app-icon name="chart" /></span><span>Reports<small>Headcount, leave, payroll</small></span></a>
+  }
+</div>

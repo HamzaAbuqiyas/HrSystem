@@ -1,0 +1,29 @@
+<app-page-header title="Audit log" subtitle="Every business event from every service, newest first. Recorded by the Audit service from RabbitMQ.">
+  <select [ngModel]="source()" (ngModelChange)="source.set($event); load(1)" aria-label="Service">
+    <option value="">All services</option>
+    @for (s of sources; track s) { <option [value]="s">{{ s }}</option> }
+  </select>
+</app-page-header>
+<app-alerts [error]="error()" />
+
+<div class="card timeline">
+  @for (i of items(); track i.id) {
+    <div class="tl-row">
+      <span class="tl-dot" [attr.data-source]="i.source"></span>
+      <div class="tl-body">
+        <div><b>{{ i.summary }}</b></div>
+        <small class="muted">{{ i.occurredOnUtc | date: 'MMM d, y, HH:mm:ss' }} · {{ i.source }} · {{ i.eventType }}</small>
+        <button class="ghost small" (click)="open.set(open() === i.id ? null : i.id)">{{ open() === i.id ? 'Hide' : 'Event data' }}</button>
+        @if (open() === i.id) { <pre>{{ pretty(i.payloadJson) }}</pre> }
+      </div>
+    </div>
+  } @empty { <p class="empty">Nothing recorded yet.</p> }
+</div>
+
+@if (total() > pageSize) {
+  <div class="toolbar">
+    <button class="secondary small" [disabled]="page() === 1" (click)="load(page() - 1)">← Newer</button>
+    <span class="muted">Page {{ page() }} of {{ pages() }} · {{ total() }} events</span>
+    <button class="secondary small" [disabled]="page() >= pages()" (click)="load(page() + 1)">Older →</button>
+  </div>
+}

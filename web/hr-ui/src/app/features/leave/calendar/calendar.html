@@ -1,0 +1,47 @@
+<app-page-header title="Team calendar">
+  <div class="month-nav">
+    <button class="small" (click)="move(-1)">‹</button>
+    <b>{{ monthLabel() }}</b>
+    <button class="small" (click)="move(1)">›</button>
+    <button class="small secondary" (click)="goToday()">Today</button>
+  </div>
+</app-page-header>
+
+<div class="toolbar">
+  <select [ngModel]="departmentId()" (ngModelChange)="departmentId.set($event)" name="dep">
+    <option value="">All departments</option>
+    @for (d of departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
+  </select>
+  <span class="legend">@for (t of types(); track t.name; let i = $index) { <i class="chip" [style.--c]="color(t.name)"></i>{{ t.name }} }
+    <i class="chip pending-demo"></i>Pending <i class="sq holiday"></i>Holiday <i class="sq weekend"></i>Weekend</span>
+</div>
+<app-alerts [error]="error()" />
+
+<div class="calendar">
+  @for (name of dayHeaders; track name) { <div class="head">{{ name }}</div> }
+  @for (d of days(); track d.date) {
+    <div class="cell" [class.out]="!d.inMonth" [class.weekend]="d.weekend" [class.holiday]="d.holiday" [class.today]="d.today">
+      <span class="num">{{ d.day }}</span>
+      @if (d.holiday) { <span class="holiday-name">🎉 {{ d.holiday }}</span> }
+      @for (c of d.chips; track $index) {
+        <span class="chip" [style.--c]="color(c.type)" [class.pending]="c.status === 'Pending'" [title]="c.name + ' · ' + c.type + ' · ' + c.status">{{ c.name }}</span>
+      }
+    </div>
+  }
+</div>
+
+@if (auth.isAdmin()) {
+  <section class="card narrow holidays-admin">
+    <h3>Public holidays {{ year() }}</h3>
+    <form class="row" (ngSubmit)="addHoliday()">
+      <input type="date" name="hd" [(ngModel)]="newHolidayDate" required />
+      <input name="hn" placeholder="Name (e.g. Eid al-Fitr)" [(ngModel)]="newHolidayName" required />
+      <button type="submit" class="small">Add</button>
+    </form>
+    <ul class="plain">
+      @for (h of holidays(); track h.date) {
+        <li><span>{{ h.date }} — {{ h.name }}</span> <button class="small danger" (click)="removeHoliday(h)">Remove</button></li>
+      } @empty { <li class="muted">No holidays this year.</li> }
+    </ul>
+  </section>
+}
