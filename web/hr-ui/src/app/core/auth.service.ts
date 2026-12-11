@@ -26,6 +26,15 @@ export class AuthService {
   readonly isManagerOrAdmin = computed(() => this.hasRole('Manager', 'Admin'));
   readonly isAdmin = computed(() => this.hasRole('Admin'));
 
+  // Password reset (no login needed). forgotPassword always "succeeds": the API never says if the email exists.
+  async forgotPassword(email: string): Promise<void> {
+    await firstValueFrom(this.http.post('/api/auth/forgot-password', { email }));
+  }
+
+  async resetPassword(email: string, token: string, newPassword: string): Promise<void> {
+    await firstValueFrom(this.http.post('/api/auth/reset-password', { email, token, newPassword }));
+  }
+
   async login(email: string, password: string): Promise<void> {
     this.store(await firstValueFrom(this.http.post<TokenResponse>('/api/auth/login', { email, password })));
   }

@@ -4,6 +4,8 @@ import { adminGuard, authGuard, managerGuard } from './core/auth.guard';
 // Each page is loaded only when it is opened (lazy loading).
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/auth/login/login').then(m => m.LoginPage) },
+  { path: 'forgot-password', loadComponent: () => import('./features/auth/forgot-password/forgot-password').then(m => m.ForgotPasswordPage) }, // public
+  { path: 'reset-password', loadComponent: () => import('./features/auth/reset-password/reset-password').then(m => m.ResetPasswordPage) },   // public (the email link)
   { path: 'careers', loadComponent: () => import('./features/recruitment/careers/careers').then(m => m.CareersPage) },   // public: no guard
   { path: '', canActivate: [authGuard], loadComponent: () => import('./features/dashboard/dashboard').then(m => m.DashboardPage) },
   { path: 'employees', canActivate: [authGuard], loadComponent: () => import('./features/people/employees-list/employees-list').then(m => m.EmployeesPage) },

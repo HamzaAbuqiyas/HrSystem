@@ -12,7 +12,7 @@ const withToken = (request: HttpRequest<unknown>, token: string | null) =>
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
   const isAuthCall = request.url.startsWith('/api/auth/login') || request.url.startsWith('/api/auth/refresh')
-    || request.url.startsWith('/api/auth/logout');
+    || request.url.startsWith('/api/auth/logout') || request.url.includes('-password');
 
   return next(withToken(request, auth.token())).pipe(
     catchError((error: HttpErrorResponse) => {

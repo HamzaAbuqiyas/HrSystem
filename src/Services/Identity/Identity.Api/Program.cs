@@ -1,5 +1,6 @@
 using BuildingBlocks.Observability;
 using BuildingBlocks.Auth;
+using BuildingBlocks.Email;
 using BuildingBlocks.Exceptions.Handler;
 using Identity.Api.Data;
 using Identity.Api.Endpoints;
@@ -26,7 +27,16 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
     })
     .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<IdentityContext>();
+    .AddEntityFrameworkStores<IdentityContext>()
+    .AddDefaultTokenProviders(); // token makers: password reset, email confirmation...
+
+// Password reset links expire after 1 hour (the default is 1 day: too long for a secret sent by email).
+builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));
+
+// Forgot password: a queue + a background sender (see PasswordResetMailer for why).
+builder.Services.AddEmail(builder.Configuration);
+builder.Services.AddSingleton<PasswordResetQueue>();
+builder.Services.AddHostedService<PasswordResetMailer>();
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();

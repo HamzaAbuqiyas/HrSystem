@@ -36,8 +36,8 @@ export class ShellComponent {
     return matches[0] ?? { group: "", label: "" };
   });
 
-  // Public pages (careers) never get the app shell, even when someone is logged in.
-  protected readonly isPublic = computed(() => this.url().startsWith('/careers'));
+  // Public pages (careers, password reset) never get the app shell, even when someone is logged in.
+  protected readonly isPublic = computed(() => ['/careers', '/forgot-password', '/reset-password'].some(p => this.url().startsWith(p)));
 
   protected readonly initials = computed(() => (this.auth.user()?.email ?? '?').slice(0, 2).toUpperCase());
   protected readonly roleLabel = computed(() => this.auth.user()?.roles.join(' · ') ?? '');

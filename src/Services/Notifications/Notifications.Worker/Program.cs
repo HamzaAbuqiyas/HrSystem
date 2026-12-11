@@ -3,7 +3,7 @@ using BuildingBlocks.Messaging.MassTransit;
 using MassTransit;
 using Notifications.Worker.Clients;
 using Notifications.Worker.Idempotency;
-using Notifications.Worker.Senders;
+using BuildingBlocks.Email;
 using Refit;
 using StackExchange.Redis;
 
@@ -37,12 +37,8 @@ builder.Services.AddRefitClient<IEmployeesApi>()
     .AddHttpMessageHandler<ServiceTokenHandler>()
     .AddStandardResilienceHandler();
 
-// Email: "Log" = write to the log (default), "Smtp" = really send with MailKit (Docker uses Mailpit).
-builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
-if (builder.Configuration["Email:Provider"] == "Smtp")
-    builder.Services.AddSingleton<INotificationSender, SmtpNotificationSender>();
-else
-    builder.Services.AddSingleton<INotificationSender, LogNotificationSender>();
+// Email: "Log" = write to the log (default), "Smtp" = really send with MailKit (Docker uses Mailpit). Shared: BuildingBlocks.Email.
+builder.Services.AddEmail(builder.Configuration);
 
 var host = builder.Build();
 host.Run();

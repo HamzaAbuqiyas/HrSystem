@@ -156,7 +156,11 @@ Tested in a browser: switch off/on, out-of-range value -> error shown, save + re
 Build: Angular page to edit leave types, work week, lists and rules (uses the reference-data endpoints).
 Learn: building admin UIs on generic APIs.
 
-### Phase 20 — Password reset
+### Phase 20 — Password reset ✅ DONE
+Done: POST /api/auth/forgot-password (always 202, same body + same speed: a Channel queue + PasswordResetMailer BackgroundService) and /reset-password
+(Identity token, Base64Url in the link, 1 hour, one-time via the security stamp; unknown email = bad token = same 400; on success: unlock + revoke all refresh tokens).
+New BuildingBlocks.Email (MailKit sender moved from Notifications) so the token never goes through RabbitMQ / the audit log. UI: "Forgot password?" + 2 public pages; the token is removed from the address bar.
+Tested: API + browser + Mailpit (enumeration, weak password, reuse, old refresh token -> 401). Known limit: data-protection keys live in the container, so a rebuilt Identity invalidates open links.
 Build: forgot password -> email with a one-time link -> set a new password (ASP.NET Core Identity tokens), no user enumeration.
 Learn: token-based flows, secure password reset.
 

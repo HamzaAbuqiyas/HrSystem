@@ -7,10 +7,12 @@ WORKDIR /src
 COPY src/BuildingBlocks/BuildingBlocks.csproj src/BuildingBlocks/
 COPY src/Services/Identity/Identity.Api/Identity.Api.csproj src/Services/Identity/Identity.Api/
 COPY src/BuildingBlocks.Observability/BuildingBlocks.Observability.csproj src/BuildingBlocks.Observability/
+COPY src/BuildingBlocks.Email/BuildingBlocks.Email.csproj src/BuildingBlocks.Email/
 RUN dotnet restore src/Services/Identity/Identity.Api/Identity.Api.csproj
 COPY src/BuildingBlocks/ src/BuildingBlocks/
 COPY src/Services/Identity/ src/Services/Identity/
 COPY src/BuildingBlocks.Observability/ src/BuildingBlocks.Observability/
+COPY src/BuildingBlocks.Email/ src/BuildingBlocks.Email/
 RUN dotnet publish src/Services/Identity/Identity.Api/Identity.Api.csproj -c Release -o /app/publish --no-restore
 
 # ---------- Stage 2: RUN ----------

@@ -145,6 +145,10 @@ table.compact td, table.compact th { padding: .45rem .7rem; font-size: .85rem; f
 .login-art ul { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; gap: .6rem; color: #e0e7ff; font-size: .95rem; }
 .login-form { display: grid; place-items: center; padding: 2rem; }
 .login .card { width: min(380px, 100%); padding: 2rem; box-shadow: var(--shadow-lg); }
+.login-form.solo { min-height: 100vh; }
+.login-form.solo .card { width: min(420px, 100%); padding: 2rem; box-shadow: var(--shadow-lg); }
+.login-form .center { text-align: center; margin: 1rem 0 0; }
+a.forgot { align-self: flex-end; font-size: .82rem; margin-top: -.5rem; }
 @media (max-width: 900px) { .login { grid-template-columns: 1fr; } .login-art { display: none; } }
 
 /* ---------- Profile ---------- */

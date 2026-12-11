@@ -19,6 +19,7 @@
       <p class="muted" style="margin-top:-.5rem">Sign in to your account</p>
       <label>Work email <input name="email" type="email" [(ngModel)]="email" required autocomplete="username" placeholder="you@company.com" /></label>
       <label>Password <input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" /></label>
+      <a class="forgot" routerLink="/forgot-password">Forgot password?</a>
       <app-alerts [error]="error()" />
       <button type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
       <p class="muted" style="text-align:center;margin:0">Looking for a job? <a routerLink="/careers">See open positions →</a></p>

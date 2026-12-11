@@ -2,7 +2,9 @@ using System.Security.Claims;
 using BuildingBlocks.Auth;
 using Identity.Api.Models;
 using Identity.Api.Services;
+using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Identity.Api.Endpoints;
 
@@ -10,6 +12,8 @@ public record RegisterRequest(string Email, string Password, Guid? EmployeeId);
 public record LoginRequest(string Email, string Password);
 public record RefreshRequest(string RefreshToken);
 public record AssignRoleRequest(string Role);
+public record ForgotPasswordRequest(string Email);
+public record ResetPasswordRequest(string Email, string Token, string NewPassword);
 public record UserResponse(string Id, string Email, Guid? EmployeeId, IList<string> Roles);
 
 public static class AuthEndpoints
@@ -125,5 +129,49 @@ public static class AuthEndpoints
 
             return Results.NoContent();
         }).RequireAuthorization(Policies.AdminOnly);
+
+        // POST /api/auth/forgot-password  { email }  -> ALWAYS 202 with the same text.
+        // Answering "no such email" would let anyone test which emails have an account (user enumeration).
+        group.MapPost("/forgot-password", (ForgotPasswordRequest request, PasswordResetQueue queue) =>
+        {
+            if (!string.IsNullOrWhiteSpace(request.Email) && request.Email.Length <= 256)
+                queue.Enqueue(request.Email.Trim());
+            return Results.Accepted(value: new { message = "If an account exists for this email, a reset link is on its way." });
+        }).AllowAnonymous();
+
+        // POST /api/auth/reset-password  { email, token, newPassword }  -> 204, or 400 "invalid or expired link".
+        group.MapPost("/reset-password", async (ResetPasswordRequest request, UserManager<ApplicationUser> userManager,
+            RefreshTokenService refreshTokens, CancellationToken ct) =>
+        {
+            var invalidLink = Results.Problem("This reset link is invalid or has expired. Ask for a new one.", statusCode: StatusCodes.Status400BadRequest);
+
+            var user = string.IsNullOrWhiteSpace(request.Email) ? null : await userManager.FindByEmailAsync(request.Email);
+            if (user is null || !TryDecode(request.Token, out var token))
+                return invalidLink; // unknown email: the SAME answer as a bad token
+
+            // Checks the token FIRST, then the password rules, then saves the new hash + a new security stamp.
+            var result = await userManager.ResetPasswordAsync(user, token, request.NewPassword);
+            if (!result.Succeeded)
+            {
+                if (result.Errors.Any(e => e.Code == "InvalidToken"))
+                    return invalidLink;
+                // Token was valid: now it's safe to say what's wrong with the password (too short, ...).
+                return Results.ValidationProblem(result.Errors.GroupBy(e => e.Code).ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray()));
+            }
+
+            // New password = start clean: unlock the account and log out every device (refresh tokens revoked).
+            await userManager.SetLockoutEndDateAsync(user, null);
+            await userManager.ResetAccessFailedCountAsync(user);
+            await refreshTokens.RevokeAllAsync(user.Id, ct);
+            return Results.NoContent();
+        }).AllowAnonymous();
+    }
+
+    private static bool TryDecode(string? urlToken, out string token)
+    {
+        token = "";
+        if (string.IsNullOrWhiteSpace(urlToken)) return false;
+        try { token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(urlToken)); return true; }
+        catch (FormatException) { return false; }
     }
 }

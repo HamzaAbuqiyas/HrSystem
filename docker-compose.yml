@@ -358,6 +358,10 @@ services:
       ConnectionStrings__IdentityDb: "Server=employees-db,1433;Database=IdentityDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
       Seed__AdminPassword: ${ADMIN_PASSWORD}
       Seed__NotificationsPassword: ${NOTIFICATIONS_PASSWORD}
+      Email__Provider: "Smtp"          # password reset emails -> Mailpit
+      Email__SmtpHost: "mailpit"
+      Email__SmtpPort: "1025"
+      Email__AppUrl: "http://localhost:4200"   # the link in the email opens the UI
       <<: *jwt
     depends_on:
       employees-db:

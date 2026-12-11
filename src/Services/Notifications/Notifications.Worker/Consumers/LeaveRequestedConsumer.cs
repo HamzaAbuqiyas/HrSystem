@@ -1,7 +1,7 @@
 using BuildingBlocks.Messaging.Events;
 using MassTransit;
 using Notifications.Worker.Clients;
-using Notifications.Worker.Senders;
+using BuildingBlocks.Email;
 
 namespace Notifications.Worker.Consumers;
 
