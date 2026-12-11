@@ -11,15 +11,20 @@ namespace Leave.Api.Features.GetPayrollSummary;
 public record UnpaidDays(Guid EmployeeId, int Days);
 public record PayrollSummary(int Year, int Month, int WorkingDays, IReadOnlyList<UnpaidDays> Unpaid);
 
-public class GetPayrollSummaryHandler(IQuerySession session, WorkCalendarService workCalendar)
+public class GetPayrollSummaryHandler(IQuerySession session, WorkCalendarService workCalendar,
+    LeavePolicy.Grpc.LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy)
 {
     public async Task<PayrollSummary> HandleAsync(int year, int month, CancellationToken cancellationToken)
     {
         var first = new DateOnly(year, month, 1);
         var last = first.AddMonths(1).AddDays(-1);
 
+        // Which types are UNPAID is data (the IsPaid flag in LeavePolicy), not a hard-coded "Unpaid".
+        var unpaidTypes = (await leavePolicy.GetEntitlementsAsync(new LeavePolicy.Grpc.GetEntitlementsRequest { IncludeInactive = true }, cancellationToken: cancellationToken))
+            .Entitlements.Where(e => !e.IsPaid).Select(e => e.LeaveType).ToList();
+
         var leaves = await session.Query<LeaveRequest>()
-            .Where(l => l.Type == LeaveType.Unpaid && l.Status == LeaveStatus.Approved
+            .Where(l => unpaidTypes.Contains(l.Type) && l.Status == LeaveStatus.Approved
                         && l.StartDate <= last && l.EndDate >= first)
             .ToListAsync(cancellationToken);
 

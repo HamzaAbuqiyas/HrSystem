@@ -1,4 +1,5 @@
 using BuildingBlocks.Observability;
+using BuildingBlocks.Seeding;
 using LeavePolicy.Grpc.Data;
 using LeavePolicy.Grpc.Services;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ builder.Services.AddGrpc();
 builder.Services.AddDbContext<LeavePolicyContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("LeavePolicyDb")));
 
+builder.Services.AddSeedFiles();
 builder.Services.AddHealthChecks().AddDbContextCheck<LeavePolicyContext>();
 
 var app = builder.Build();
@@ -21,7 +23,9 @@ var app = builder.Build();
 // The SQLite file belongs only to this service, so it always creates/updates its tables on startup.
 using (var scope = app.Services.CreateScope())
 {
-    await scope.ServiceProvider.GetRequiredService<LeavePolicyContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<LeavePolicyContext>();
+    await db.Database.MigrateAsync();
+    await LeavePolicySeeder.SeedAsync(db, scope.ServiceProvider.GetRequiredService<SeedFiles>()); // empty tables <- seed/reference/*.json
 }
 
 app.MapGrpcService<LeavePolicyService>();

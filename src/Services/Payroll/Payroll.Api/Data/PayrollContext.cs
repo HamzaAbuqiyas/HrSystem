@@ -1,3 +1,4 @@
+using BuildingBlocks.ReferenceData;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Payroll.Api.Models;
@@ -31,6 +32,7 @@ public class PayrollContext(DbContextOptions<PayrollContext> options) : DbContex
         });
 
         // Tables for the MassTransit transactional outbox (same idea as in Employees).
+        modelBuilder.AddReferenceData(); // Settings: tax and social security rates
         modelBuilder.AddOutboxMessageEntity();
         modelBuilder.AddOutboxStateEntity();
     }

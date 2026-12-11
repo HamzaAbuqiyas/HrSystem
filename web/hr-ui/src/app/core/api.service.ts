@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory, PublicJob, JobSummary, NewJob, Candidate, CandidateStage, ExpenseClaim, ExpenseCategory, ExpenseStatus, Asset, AssetType, AssetStatus, AssetAssignment, AuditPage, AppNotification, Checklist, TemplateTask, Goal, Course, Enrollment, Announcement, AnnouncementCategory, Survey, SurveyResults } from "./models";
+import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, LeaveTypeInfo, LookupItem, Setting, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory, PublicJob, JobSummary, NewJob, Candidate, CandidateStage, ExpenseClaim, ExpenseCategory, ExpenseStatus, Asset, AssetType, AssetStatus, AssetAssignment, AuditPage, AppNotification, Checklist, TemplateTask, Goal, Course, Enrollment, Announcement, AnnouncementCategory, Survey, SurveyResults } from "./models";
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -58,6 +58,29 @@ export class ApiService {
   }
   removeHoliday(date: string) {
     return firstValueFrom(this.http.delete<void>(`/api/leaves/holidays/${date}`));
+  }
+  leaveTypes(all = false) {
+    return firstValueFrom(this.http.get<LeaveTypeInfo[]>(`/api/leaves/types${all ? '?all=true' : ''}`));
+  }
+  createLeaveType(body: LeaveTypeInfo) { return firstValueFrom(this.http.post<LeaveTypeInfo>('/api/leaves/types', body)); }
+  updateLeaveType(name: string, body: LeaveTypeInfo) {
+    return firstValueFrom(this.http.put<LeaveTypeInfo>(`/api/leaves/types/${encodeURIComponent(name)}`, body));
+  }
+  workWeek() { return firstValueFrom(this.http.get<{ weekendDays: string[] }>('/api/leaves/work-week')); }
+  setWorkWeek(weekendDays: string[]) { return firstValueFrom(this.http.put<void>('/api/leaves/work-week', { weekendDays })); }
+  // ----- Reference data (same endpoints in every service: {service}/lookups/{kind}, {service}/settings)
+  lookups(service: string, kind: string, all = false) {
+    return firstValueFrom(this.http.get<LookupItem[]>(`/api/${service}/lookups/${kind}${all ? '?all=true' : ''}`));
+  }
+  addLookup(service: string, kind: string, name: string) {
+    return firstValueFrom(this.http.post<LookupItem>(`/api/${service}/lookups/${kind}`, { name }));
+  }
+  updateLookup(service: string, item: LookupItem) {
+    return firstValueFrom(this.http.put<LookupItem>(`/api/${service}/lookups/${item.kind}/${item.id}`, { isActive: item.isActive, sortOrder: item.sortOrder }));
+  }
+  settings(service: string) { return firstValueFrom(this.http.get<Setting[]>(`/api/${service}/settings`)); }
+  updateSetting(service: string, key: string, value: string) {
+    return firstValueFrom(this.http.put<Setting>(`/api/${service}/settings/${key}`, { value }));
   }
   payrollRuns() {
     return firstValueFrom(this.http.get<PayrollRunSummary[]>("/api/payroll/runs"));

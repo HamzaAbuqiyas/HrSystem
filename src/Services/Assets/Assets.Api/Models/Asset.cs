@@ -1,6 +1,5 @@
 namespace Assets.Api.Models;
 
-public enum AssetType { Laptop, Monitor, Phone, Headset, Other }
 public enum AssetStatus { Available, Assigned, InRepair, Retired }
 
 // A piece of company equipment. Its tag (e.g. LAP-0007) is written on a sticker on the device.
@@ -8,7 +7,7 @@ public class Asset
 {
     public Guid Id { get; set; }
     public string Tag { get; set; } = string.Empty;
-    public AssetType Type { get; set; }
+    public string Type { get; set; } = string.Empty;   // a name from the "AssetType" list (admin-managed data)
     public string Model { get; set; } = string.Empty;
     public string SerialNumber { get; set; } = string.Empty;
     public DateOnly? PurchaseDate { get; set; }

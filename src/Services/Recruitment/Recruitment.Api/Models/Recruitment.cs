@@ -1,6 +1,5 @@
 namespace Recruitment.Api.Models;
 
-public enum EmploymentType { FullTime, PartTime, Contract, Internship }
 public enum JobStatus { Open, Closed }
 
 // The hiring PIPELINE, in order. A candidate moves forward; Hired and Rejected are final.
@@ -13,7 +12,7 @@ public class JobOpening
     public Guid DepartmentId { get; set; }
     public string DepartmentName { get; set; } = string.Empty;
     public string Location { get; set; } = string.Empty;
-    public EmploymentType EmploymentType { get; set; }
+    public string EmploymentType { get; set; } = string.Empty;   // a name from the "EmploymentType" list
     public string Description { get; set; } = string.Empty;
     public decimal? SalaryMin { get; set; }
     public decimal? SalaryMax { get; set; }

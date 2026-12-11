@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Course, CourseCategory, Employee, Enrollment, EnrollmentState } from '../core/models';
+import { Course, CourseCategory, Employee, Enrollment, EnrollmentState, LookupItem } from '../core/models';
 
 const STATE_LABEL: Record<EnrollmentState, string> = { Assigned: 'To do', Overdue: 'Overdue', Completed: 'Completed', ExpiringSoon: 'Expires soon', Expired: 'Expired' };
 const STATE_BADGE: Record<EnrollmentState, string> = { Assigned: 'info', Overdue: 'rejected', Completed: 'approved', ExpiringSoon: 'pending', Expired: 'rejected' };
@@ -46,7 +46,7 @@ const STATE_BADGE: Record<EnrollmentState, string> = { Assigned: 'info', Overdue
             <form (ngSubmit)="createCourse()">
               <div class="row">
                 <label>Title <input name="t" [(ngModel)]="course.title" required maxlength="200" /></label>
-                <label>Category <select name="c" [(ngModel)]="course.category">@for (c of categories; track c) { <option>{{ c }}</option> }</select></label>
+                <label>Category <select name="c" [(ngModel)]="course.category">@for (c of categories(); track c.id) { <option>{{ c.name }}</option> }</select></label>
                 <label>Provider <input name="p" [(ngModel)]="course.provider" maxlength="100" /></label>
               </div>
               <div class="row">
@@ -106,7 +106,7 @@ export class TrainingPage implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
   readonly me = this.auth.user()?.employeeId ?? null;
-  readonly categories: CourseCategory[] = ['Compliance', 'Technical', 'Leadership', 'SoftSkills', 'Safety'];
+  readonly categories = signal<LookupItem[]>([]); // admin-managed list (Settings)
 
   readonly tab = signal<'mine' | 'catalog' | 'compliance'>(this.me ? 'mine' : 'catalog');
   readonly mine = signal<Enrollment[]>([]);
@@ -118,7 +118,7 @@ export class TrainingPage implements OnInit {
   readonly error = signal('');
   assignTo = '';
   assignDue = '';
-  course = { title: '', description: '', category: 'Technical' as CourseCategory, provider: '', durationHours: 1, mandatory: false, validityMonths: null as number | null };
+  course = { title: '', description: '', category: '' as CourseCategory, provider: '', durationHours: 1, mandatory: false, validityMonths: null as number | null };
 
   readonly mandatoryCourses = computed(() => this.courses().filter(c => c.mandatory));
   // Compliance matrix: for each employee x mandatory course, the most recent enrollment.
@@ -130,7 +130,13 @@ export class TrainingPage implements OnInit {
   label(s: EnrollmentState) { return STATE_LABEL[s]; }
   badge(s: EnrollmentState) { return STATE_BADGE[s]; }
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    if (this.auth.isAdmin()) {
+      this.categories.set(await this.api.lookups('development', 'CourseCategory'));
+      this.course.category = this.categories()[0]?.name ?? '';
+    }
+    await this.load();
+  }
 
   async enroll(c: Course) { await this.run(() => this.api.enroll(c.id), `You are enrolled in "${c.title}".`); }
   async assign(c: Course) {

@@ -30,7 +30,7 @@ public class RequestLeaveEndpoint : ICarterModule
                 return Results.Conflict("This employee already has a pending or approved leave on these dates.");
             }
 
-            if (answer.Outcome is RequestLeaveOutcome.NotEnoughDays or RequestLeaveOutcome.NoWorkingDays)
+            if (answer.Outcome is RequestLeaveOutcome.NotEnoughDays or RequestLeaveOutcome.NoWorkingDays or RequestLeaveOutcome.UnknownType)
             {
                 return Results.BadRequest(answer.Message);
             }

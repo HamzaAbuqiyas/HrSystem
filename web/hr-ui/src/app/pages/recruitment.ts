@@ -3,7 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Candidate, CandidateStage, Department, Employee, EmploymentType, JobSummary, PIPELINE } from '../core/models';
+import { Candidate, CandidateStage, Department, Employee, EmploymentType, JobSummary, PIPELINE, LookupItem } from '../core/models';
+import { humanize } from '../core/lookups';
 import { IconComponent } from '../ui/icon';
 
 @Component({
@@ -31,8 +32,7 @@ import { IconComponent } from '../ui/icon';
           <label>Location <input name="loc" [(ngModel)]="job.location" required maxlength="100" placeholder="Amman (hybrid)" /></label>
           <label>Type
             <select name="type" [(ngModel)]="job.employmentType">
-              <option value="FullTime">Full-time</option><option value="PartTime">Part-time</option>
-              <option value="Contract">Contract</option><option value="Internship">Internship</option>
+              @for (t of employmentTypes(); track t.id) { <option [value]="t.name">{{ label(t.name) }}</option> }
             </select>
           </label>
         </div>
@@ -58,7 +58,7 @@ import { IconComponent } from '../ui/icon';
 
     @if (selected(); as j) {
       <div class="toolbar">
-        <span class="muted">{{ j.location }} · {{ j.employmentType }} · rejected: {{ j.pipeline.Rejected }}</span>
+        <span class="muted">{{ j.location }} · {{ label(j.employmentType) }} · rejected: {{ j.pipeline.Rejected }}</span>
         <span class="topbar-spacer"></span>
         @if (auth.isAdmin() && j.status === 'Open') { <button class="secondary small" (click)="closeJob(j)">Close this job</button> }
       </div>
@@ -124,7 +124,7 @@ export class RecruitmentPage implements OnInit {
   readonly message = signal('');
   readonly error = signal('');
 
-  job = { title: '', departmentId: '', location: '', employmentType: 'FullTime' as EmploymentType, description: '', salaryMin: null as number | null, salaryMax: null as number | null };
+  job = { title: '', departmentId: '', location: '', employmentType: '' as EmploymentType, description: '', salaryMin: null as number | null, salaryMax: null as number | null };
   hireForm = { hireDate: new Date().toISOString().slice(0, 10), monthlySalary: 0, managerId: null as string | null };
 
   // The board: candidates grouped by stage (Rejected are not shown as a column, only counted).
@@ -134,10 +134,15 @@ export class RecruitmentPage implements OnInit {
     return groups;
   });
 
+  readonly employmentTypes = signal<LookupItem[]>([]);
+  readonly label = humanize;
+
   async ngOnInit() {
     try {
       const [jobs, deps, emps] = await Promise.all([this.api.jobs(), this.api.departments(), this.api.employees()]);
       this.jobs.set(jobs); this.departments.set(deps); this.employees.set(emps);
+      this.employmentTypes.set(await this.api.lookups('recruitment', 'EmploymentType')); // admin-managed list
+      this.job.employmentType = this.employmentTypes()[0]?.name ?? '';
       // Open on the busiest open job.
       const first = [...jobs].sort((a, b) => Number(b.status === "Open") - Number(a.status === "Open") || this.total(b) - this.total(a))[0];
       if (first) await this.select(first);

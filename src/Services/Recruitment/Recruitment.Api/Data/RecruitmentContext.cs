@@ -1,4 +1,5 @@
 using MassTransit;
+using BuildingBlocks.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 using Recruitment.Api.Models;
 
@@ -20,7 +21,7 @@ public class RecruitmentContext(DbContextOptions<RecruitmentContext> options) : 
             e.Property(j => j.CreatedBy).HasMaxLength(256);
             e.Property(j => j.SalaryMin).HasPrecision(18, 2);
             e.Property(j => j.SalaryMax).HasPrecision(18, 2);
-            e.Property(j => j.EmploymentType).HasConversion<string>().HasMaxLength(20);
+            e.Property(j => j.EmploymentType).HasMaxLength(50);
             e.Property(j => j.Status).HasConversion<string>().HasMaxLength(20);
             e.HasMany(j => j.Candidates).WithOne(c => c.JobOpening).HasForeignKey(c => c.JobOpeningId);
         });
@@ -34,6 +35,7 @@ public class RecruitmentContext(DbContextOptions<RecruitmentContext> options) : 
             e.Property(c => c.Notes).HasMaxLength(2000);
             e.Property(c => c.Stage).HasConversion<string>().HasMaxLength(20);
         });
+        b.AddReferenceData(); // Lookups + Settings tables (admin-managed reference data)
         b.AddOutboxMessageEntity();
         b.AddOutboxStateEntity();
     }

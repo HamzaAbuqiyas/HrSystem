@@ -41,25 +41,6 @@ namespace LeavePolicy.Grpc.Data.Migrations
 
                     b.ToTable("Entitlements");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            DaysPerYear = 21,
-                            LeaveType = "Annual"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            DaysPerYear = 14,
-                            LeaveType = "Sick"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            DaysPerYear = 30,
-                            LeaveType = "Unpaid"
-                        });
                 });
 
             modelBuilder.Entity("LeavePolicy.Grpc.Models.PublicHoliday", b =>
@@ -83,37 +64,6 @@ namespace LeavePolicy.Grpc.Data.Migrations
 
                     b.ToTable("PublicHolidays");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Date = new DateOnly(2026, 12, 25),
-                            Name = "Christmas Day"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Date = new DateOnly(2027, 1, 1),
-                            Name = "New Year's Day"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Date = new DateOnly(2027, 5, 1),
-                            Name = "Labour Day"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Date = new DateOnly(2027, 5, 25),
-                            Name = "Independence Day"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Date = new DateOnly(2027, 12, 25),
-                            Name = "Christmas Day"
-                        });
                 });
 #pragma warning restore 612, 618
         }

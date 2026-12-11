@@ -3,6 +3,7 @@ using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using BuildingBlocks.Messaging.MassTransit;
 using BuildingBlocks.Observability;
+using BuildingBlocks.Seeding;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Onboarding.Api.Data;
@@ -19,6 +20,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddMessageBroker(builder.Configuration, typeof(Program).Assembly, configure: bus =>
     bus.AddEntityFrameworkOutbox<OnboardingContext>(o => { o.UsePostgres(); o.UseBusOutbox(); o.QueryDelay = TimeSpan.FromSeconds(1); }));
 
+builder.Services.AddSeedFiles();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -28,7 +30,9 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<OnboardingContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<OnboardingContext>();
+    await db.Database.MigrateAsync();
+    await OnboardingSeeder.SeedAsync(db, scope.ServiceProvider.GetRequiredService<SeedFiles>()); // empty templates <- seed/reference
 }
 
 app.UseExceptionHandler();

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BuildingBlocks.Auth;
+using BuildingBlocks.ReferenceData;
 using BuildingBlocks.Messaging.Events;
 using Development.Api.Data;
 using Development.Api.Models;
@@ -8,9 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Development.Api.Endpoints;
 
-public record CreateCourseRequest(string Title, string Description, CourseCategory Category, string Provider, decimal DurationHours, bool Mandatory, int? ValidityMonths);
+public record CreateCourseRequest(string Title, string Description, string Category, string Provider, decimal DurationHours, bool Mandatory, int? ValidityMonths);
 public record AssignRequest(Guid EmployeeId, string EmployeeName, DateOnly? DueDate);
-public record EnrollmentDto(Guid Id, Guid CourseId, string CourseTitle, CourseCategory Category, bool Mandatory, Guid EmployeeId, string EmployeeName,
+public record EnrollmentDto(Guid Id, Guid CourseId, string CourseTitle, string Category, bool Mandatory, Guid EmployeeId, string EmployeeName,
     string State, DateOnly? DueDate, DateTime AssignedAtUtc, DateTime? CompletedAtUtc, DateOnly? ExpiresOn);
 
 public static class TrainingEndpoints
@@ -26,6 +27,7 @@ public static class TrainingEndpoints
         {
             if (string.IsNullOrWhiteSpace(r.Title) || r.Title.Length > 200 || r.DurationHours is <= 0 or > 500 || r.ValidityMonths is < 1 or > 120)
                 return Results.BadRequest("Title, a duration (hours) and a valid validity (1-120 months) are required.");
+            if (!await db.IsActiveLookupAsync("CourseCategory", r.Category, ct)) return Results.BadRequest($"'{r.Category}' is not a course category.");
             var course = new Course
             {
                 Id = Guid.NewGuid(), Title = r.Title.Trim(), Description = r.Description?.Trim() ?? "", Category = r.Category, Provider = r.Provider?.Trim() ?? "",
@@ -76,11 +78,11 @@ public static class TrainingEndpoints
         });
 
         api.MapGet("/training/mine", async (ClaimsPrincipal user, DevelopmentContext db, CancellationToken ct) =>
-            user.EmployeeId() is { } me ? Results.Ok(await TrainingRules.ListAsync(db.Enrollments.Where(e => e.EmployeeId == me), ct)) : Results.Ok(Array.Empty<EnrollmentDto>()));
+            user.EmployeeId() is { } me ? Results.Ok(await TrainingRules.ListAsync(db, db.Enrollments.Where(e => e.EmployeeId == me), ct)) : Results.Ok(Array.Empty<EnrollmentDto>()));
 
         // Compliance view for HR / managers: every enrollment of every employee.
         api.MapGet("/training/enrollments", async (DevelopmentContext db, CancellationToken ct) =>
-            Results.Ok(await TrainingRules.ListAsync(db.Enrollments, ct))).RequireAuthorization(Policies.ManagerOrAdmin);
+            Results.Ok(await TrainingRules.ListAsync(db, db.Enrollments, ct))).RequireAuthorization(Policies.ManagerOrAdmin);
     }
 }
 
@@ -107,19 +109,20 @@ public static class TrainingRules
         return new(enrollment, null);
     }
 
-    public static async Task<List<EnrollmentDto>> ListAsync(IQueryable<Enrollment> query, CancellationToken ct)
+    public static async Task<List<EnrollmentDto>> ListAsync(DevelopmentContext db, IQueryable<Enrollment> query, CancellationToken ct)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var warningDays = (int)await db.NumberSettingAsync("ExpiryWarningDays", ct); // company setting
         var list = await query.AsNoTracking().Include(e => e.Course).OrderByDescending(e => e.AssignedAtUtc).ToListAsync(ct);
         return list.Select(e => new EnrollmentDto(e.Id, e.CourseId, e.Course!.Title, e.Course.Category, e.Course.Mandatory, e.EmployeeId, e.EmployeeName,
-            State(e, today), e.DueDate, e.AssignedAtUtc, e.CompletedAtUtc, e.ExpiresOn)).ToList();
+            State(e, today, warningDays), e.DueDate, e.AssignedAtUtc, e.CompletedAtUtc, e.ExpiresOn)).ToList();
     }
 
     // The state people care about (computed, never stored, so it can't get out of date).
-    private static string State(Enrollment e, DateOnly today) => e.Status switch
+    private static string State(Enrollment e, DateOnly today, int warningDays) => e.Status switch
     {
         EnrollmentStatus.Completed when e.ExpiresOn < today => "Expired",
-        EnrollmentStatus.Completed when e.ExpiresOn < today.AddDays(30) => "ExpiringSoon",
+        EnrollmentStatus.Completed when e.ExpiresOn < today.AddDays(warningDays) => "ExpiringSoon",
         EnrollmentStatus.Completed => "Completed",
         _ when e.DueDate < today => "Overdue",
         _ => "Assigned"

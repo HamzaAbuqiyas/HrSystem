@@ -7,7 +7,7 @@ public class LeaveRequest
 
     public Guid EmployeeId { get; set; }
 
-    public LeaveType Type { get; set; } 
+    public string Type { get; set; } = string.Empty;   // a leave type NAME from LeavePolicy's table (data, not an enum)
 
     public String Reason { get; set; }=String.Empty;
 

@@ -1,0 +1,5 @@
+{
+  "lookups": {
+    "EmploymentType": [ "FullTime", "PartTime", "Contract", "Internship" ]
+  }
+}

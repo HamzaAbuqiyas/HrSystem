@@ -1,0 +1,18 @@
+[
+  {"kind": "Onboarding", "owner": "HR", "dueOffsetDays": -3, "title": "Send the signed employment contract"},
+  {"kind": "Onboarding", "owner": "IT", "dueOffsetDays": -2, "title": "Create email and system accounts"},
+  {"kind": "Onboarding", "owner": "IT", "dueOffsetDays": -1, "title": "Prepare and assign a laptop"},
+  {"kind": "Onboarding", "owner": "Manager", "dueOffsetDays": -1, "title": "Plan the first-week schedule"},
+  {"kind": "Onboarding", "owner": "HR", "dueOffsetDays": 0, "title": "Collect ID and bank details for payroll"},
+  {"kind": "Onboarding", "owner": "Manager", "dueOffsetDays": 0, "title": "Introduce the team and assign a buddy"},
+  {"kind": "Onboarding", "owner": "Employee", "dueOffsetDays": 3, "title": "Read the employee handbook"},
+  {"kind": "Onboarding", "owner": "Employee", "dueOffsetDays": 3, "title": "Upload a copy of your ID in Documents"},
+  {"kind": "Onboarding", "owner": "Employee", "dueOffsetDays": 14, "title": "Complete the mandatory trainings"},
+  {"kind": "Onboarding", "owner": "Manager", "dueOffsetDays": 30, "title": "30-day check-in meeting"},
+  {"kind": "Offboarding", "owner": "IT", "dueOffsetDays": 0, "title": "Disable email and system accounts"},
+  {"kind": "Offboarding", "owner": "IT", "dueOffsetDays": 0, "title": "Collect laptop, badge and equipment"},
+  {"kind": "Offboarding", "owner": "Manager", "dueOffsetDays": 0, "title": "Knowledge handover to the team"},
+  {"kind": "Offboarding", "owner": "HR", "dueOffsetDays": 1, "title": "Exit interview"},
+  {"kind": "Offboarding", "owner": "HR", "dueOffsetDays": 3, "title": "Issue the experience letter"},
+  {"kind": "Offboarding", "owner": "HR", "dueOffsetDays": 5, "title": "Final payroll settlement"}
+]

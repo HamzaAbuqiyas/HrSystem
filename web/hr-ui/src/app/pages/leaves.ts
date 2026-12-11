@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Employee, Leave, LeaveBalance, LeaveType } from "../core/models";
+import { Employee, Leave, LeaveBalance, LeaveType, LeaveTypeInfo } from "../core/models";
 
 @Component({
   selector: 'app-leaves',
@@ -37,9 +37,7 @@ import { Employee, Leave, LeaveBalance, LeaveType } from "../core/models";
         }
         <label>Type
           <select name="type" [(ngModel)]="form.type">
-            <option value="Annual">Annual</option>
-            <option value="Sick">Sick</option>
-            <option value="Unpaid">Unpaid</option>
+            @for (t of types(); track t.name) { <option [value]="t.name">{{ t.name }}{{ t.isPaid ? '' : ' (unpaid)' }}</option> }
           </select>
         </label>
         <div class="row">
@@ -77,6 +75,7 @@ export class LeavesPage implements OnInit {
   private readonly api = inject(ApiService);
 
   readonly employees = signal<Employee[]>([]);
+  readonly types = signal<LeaveTypeInfo[]>([]); // from the database (admin Settings), not hard-coded
   readonly leaves = signal<Leave[]>([]);
   readonly balances = signal<LeaveBalance[]>([]);
   readonly year = new Date().getFullYear();
@@ -84,10 +83,12 @@ export class LeavesPage implements OnInit {
   readonly message = signal('');
 
   employeeId = this.auth.user()?.employeeId ?? '';
-  form = { type: 'Annual' as LeaveType, startDate: '', endDate: '', reason: '' };
+  form = { type: '' as LeaveType, startDate: '', endDate: '', reason: '' };
 
   async ngOnInit() {
     try {
+      this.types.set(await this.api.leaveTypes());
+      this.form.type = this.types()[0]?.name ?? '';
       if (this.auth.isManagerOrAdmin()) {
         this.employees.set(await this.api.employees());
         if (!this.employeeId && this.employees().length) this.employeeId = this.employees()[0].id;
@@ -110,7 +111,7 @@ export class LeavesPage implements OnInit {
     await this.run(async () => {
       await this.api.requestLeave({ employeeId: this.employeeId, ...this.form });
       this.message.set('Leave requested. Your manager has been notified.');
-      this.form = { type: 'Annual', startDate: '', endDate: '', reason: '' };
+      this.form = { type: this.types()[0]?.name ?? '', startDate: '', endDate: '', reason: '' };
     });
   }
 

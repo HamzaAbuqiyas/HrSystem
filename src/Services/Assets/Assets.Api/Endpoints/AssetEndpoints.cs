@@ -1,4 +1,5 @@
 using BuildingBlocks.Auth;
+using BuildingBlocks.ReferenceData;
 using System.Security.Claims;
 using Assets.Api.Data;
 using Assets.Api.Models;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Api.Endpoints;
 
-public record CreateAssetRequest(AssetType Type, string Model, string SerialNumber, DateOnly? PurchaseDate, decimal? PurchaseCost);
+public record CreateAssetRequest(string Type, string Model, string SerialNumber, DateOnly? PurchaseDate, decimal? PurchaseCost);
 public record AssignRequest(Guid EmployeeId, string EmployeeName);
 public record ReturnRequest(string? Note);
 public record StatusRequest(AssetStatus Status);
@@ -35,6 +36,7 @@ public static class AssetEndpoints
         {
             if (string.IsNullOrWhiteSpace(r.Model) || string.IsNullOrWhiteSpace(r.SerialNumber) || r.Model.Length > 100 || r.SerialNumber.Length > 100 || r.PurchaseCost < 0)
                 return Results.BadRequest("Model and serial number are required (100 characters max).");
+            if (!await db.IsActiveLookupAsync("AssetType", r.Type, ct)) return Results.BadRequest($"'{r.Type}' is not an asset type.");
             var serial = r.SerialNumber.Trim().ToUpperInvariant();
             if (await db.Assets.AnyAsync(a => a.SerialNumber == serial, ct))
                 return Results.Conflict("An asset with this serial number already exists.");

@@ -5,16 +5,11 @@ import { ApiService, errorMessage } from '../../core/api.service';
 import { EmployeeStats, LeaveStats } from '../../core/models';
 import { BarItem, BarListComponent } from './bar-list';
 import { Column, ColumnChartComponent, Series } from './column-chart';
+import { seriesColor } from '../../core/leave-types';
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
-// Categorical colors in a FIXED order (validated for color-blind readers). A leave type always keeps its color.
-const LEAVE_SERIES: Series[] = [
-  { key: 'annual', name: 'Annual', color: 'var(--series-1)' },
-  { key: 'sick', name: 'Sick', color: 'var(--series-2)' },
-  { key: 'unpaid', name: 'Unpaid', color: 'var(--series-3)' },
-];
 const HIRES_SERIES: Series[] = [{ key: 'hires', name: 'Hires', color: 'var(--series-1)' }];
 
 @Component({
@@ -59,7 +54,7 @@ const HIRES_SERIES: Series[] = [{ key: 'hires', name: 'Hires', color: 'var(--ser
             @for (y of years; track y) { <option [ngValue]="y">{{ y }}</option> }
           </select>
         </div>
-        <app-column-chart [series]="leaveSeries" [columns]="leaveColumns()" unitLabel="Month" />
+        <app-column-chart [series]="leaveSeries()" [columns]="leaveColumns()" unitLabel="Month" />
       </section>
 
       <section class="card chart-card">
@@ -72,7 +67,8 @@ const HIRES_SERIES: Series[] = [{ key: 'hires', name: 'Hires', color: 'var(--ser
 export class ReportsPage implements OnInit {
   private readonly api = inject(ApiService);
 
-  readonly leaveSeries = LEAVE_SERIES;
+  // One series per leave type from the database, colored by its fixed position (see core/leave-types.ts).
+  readonly leaveSeries = computed<Series[]>(() => (this.leave()?.types ?? []).map((t, i) => ({ key: t, name: t, color: seriesColor(i) })));
   readonly hiresSeries = HIRES_SERIES;
   readonly years = [new Date().getFullYear() + 1, new Date().getFullYear(), new Date().getFullYear() - 1];
 
@@ -90,7 +86,7 @@ export class ReportsPage implements OnInit {
 
   readonly leaveColumns = computed<Column[]>(() => (this.leave()?.byMonth ?? []).map(m => ({
     label: SHORT_MONTHS[m.month - 1], fullLabel: `${SHORT_MONTHS[m.month - 1]} ${this.year()}`,
-    values: { annual: m.annual, sick: m.sick, unpaid: m.unpaid },
+    values: m.days,
   })));
 
   readonly hireColumns = computed<Column[]>(() => (this.employees()?.hiresLast12Months ?? []).map(h => ({

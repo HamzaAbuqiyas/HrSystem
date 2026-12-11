@@ -1,0 +1,6 @@
+{
+  "settings": [
+    { "key": "SocialSecurityRate", "value": "0.075", "description": "Employee social security share, as a fraction of gross pay (0.075 = 7.5%)", "min": 0, "max": 0.5 },
+    { "key": "IncomeTaxRate", "value": "0.10", "description": "Flat income tax, as a fraction of (gross - social security)", "min": 0, "max": 0.6 }
+  ]
+}

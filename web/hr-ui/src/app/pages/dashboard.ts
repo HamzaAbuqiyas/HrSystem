@@ -38,7 +38,7 @@ import { IconComponent } from '../ui/icon';
     <div class="stats">
       @if (auth.user()?.employeeId) {
         <div class="stat"><span class="stat-icon"><app-icon name="leave" /></span>
-          <div><div class="stat-label">Annual leave left</div><div class="stat-value">{{ annualLeft() ?? '—' }}</div><div class="stat-note">days this year</div></div></div>
+          <div><div class="stat-label">{{ mainBalance()?.leaveType ?? 'Leave' }} left</div><div class="stat-value">{{ mainBalance()?.remaining ?? '—' }}</div><div class="stat-note">days this year</div></div></div>
         <div class="stat"><span class="stat-icon amber"><app-icon name="clock" /></span>
           <div><div class="stat-label">Pending requests</div><div class="stat-value">{{ pending() }}</div><div class="stat-note">waiting for approval</div></div></div>
       }
@@ -77,7 +77,7 @@ import { IconComponent } from '../ui/icon';
     <p class="section-title">Quick actions</p>
     <div class="quick">
       @if (auth.user()?.employeeId) {
-        <a routerLink="/leaves"><span class="stat-icon"><app-icon name="plus" /></span><span>Request leave<small>Annual, sick or unpaid</small></span></a>
+        <a routerLink="/leaves"><span class="stat-icon"><app-icon name="plus" /></span><span>Request leave<small>Pick a leave type and dates</small></span></a>
         <a routerLink="/payslips"><span class="stat-icon green"><app-icon name="wallet" /></span><span>My payslips<small>Download PDFs</small></span></a>
         <a routerLink="/reviews"><span class="stat-icon amber"><app-icon name="star" /></span><span>My reviews<small>Feedback from your manager</small></span></a>
       }
@@ -126,7 +126,8 @@ export class DashboardPage implements OnInit {
     return list.sort((a, b) => a.sort - b.sort);
   });
 
-  readonly annualLeft = computed(() => this.balances().find(b => b.leaveType === 'Annual')?.remaining ?? null);
+  // The first leave type in the admin's list is the main one (normally the annual allowance).
+  readonly mainBalance = computed(() => this.balances()[0] ?? null);
   readonly greeting = computed(() => {
     const hour = this.now.getHours();
     return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';

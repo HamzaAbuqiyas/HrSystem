@@ -1,5 +1,6 @@
 using Development.Api.Models;
 using MassTransit;
+using BuildingBlocks.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 
 namespace Development.Api.Data;
@@ -37,8 +38,7 @@ public class DevelopmentContext(DbContextOptions<DevelopmentContext> options) : 
             e.Property(c => c.Description).HasMaxLength(2000);
             e.Property(c => c.Provider).HasMaxLength(100);
             e.Property(c => c.DurationHours).HasPrecision(6, 1);
-            e.Property(c => c.Category).HasConversion<string>().HasMaxLength(20);
-            e.HasData(SeedCourses.All);
+            e.Property(c => c.Category).HasMaxLength(50);
         });
         b.Entity<Enrollment>(e =>
         {
@@ -46,23 +46,9 @@ public class DevelopmentContext(DbContextOptions<DevelopmentContext> options) : 
             e.Property(x => x.EmployeeName).HasMaxLength(201);
             e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         });
+        b.AddReferenceData(); // Lookups (course categories) + Settings
         b.AddOutboxMessageEntity();
         b.AddOutboxStateEntity();
     }
 }
 
-public static class SeedCourses
-{
-    private static Course C(string id, string title, CourseCategory cat, string provider, decimal hours, bool mandatory, int? validity, string desc) =>
-        new() { Id = Guid.Parse(id), Title = title, Category = cat, Provider = provider, DurationHours = hours, Mandatory = mandatory, ValidityMonths = validity, Description = desc };
-
-    public static readonly Course[] All =
-    [
-        C("5c0e2a10-0000-4000-8000-000000000001", "Code of Conduct", CourseCategory.Compliance, "HR team", 1, true, 12, "Our values, respectful behaviour, conflicts of interest and how to report a concern."),
-        C("5c0e2a10-0000-4000-8000-000000000002", "Information Security Awareness", CourseCategory.Compliance, "IT security", 1.5m, true, 12, "Phishing, passwords, MFA and handling personal data."),
-        C("5c0e2a10-0000-4000-8000-000000000003", "Fire Safety & First Aid", CourseCategory.Safety, "Civil Defense", 3, true, 24, "Evacuation plan, extinguishers and basic first aid."),
-        C("5c0e2a10-0000-4000-8000-000000000004", "Clean Code in C#", CourseCategory.Technical, "Internal academy", 8, false, null, "Naming, small functions, SOLID and refactoring with tests."),
-        C("5c0e2a10-0000-4000-8000-000000000005", "Leading Effective 1:1s", CourseCategory.Leadership, "Internal academy", 2, false, null, "Run one-to-ones that build trust and growth."),
-        C("5c0e2a10-0000-4000-8000-000000000006", "Giving and Receiving Feedback", CourseCategory.SoftSkills, "Internal academy", 2, false, null, "The SBI model and how to make feedback useful."),
-    ];
-}

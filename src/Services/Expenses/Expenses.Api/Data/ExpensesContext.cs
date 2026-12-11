@@ -1,3 +1,4 @@
+using BuildingBlocks.ReferenceData;
 using Expenses.Api.Models;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -19,9 +20,10 @@ public class ExpensesContext(DbContextOptions<ExpensesContext> options) : DbCont
             e.Property(c => c.Description).HasMaxLength(500);
             e.Property(c => c.DecidedBy).HasMaxLength(256);
             e.Property(c => c.RejectionReason).HasMaxLength(500);
-            e.Property(c => c.Category).HasConversion<string>().HasMaxLength(20);
+            e.Property(c => c.Category).HasMaxLength(50);
             e.Property(c => c.Status).HasConversion<string>().HasMaxLength(20);
         });
+        b.AddReferenceData(); // Lookups (expense categories) + Settings (max amount...)
         b.AddOutboxMessageEntity();
         b.AddOutboxStateEntity();
     }

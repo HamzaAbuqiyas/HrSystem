@@ -27,18 +27,6 @@ namespace LeavePolicy.Grpc.Data.Migrations
                     table.PrimaryKey("PK_PublicHolidays", x => x.Id);
                 });
 
-            migrationBuilder.InsertData(
-                table: "PublicHolidays",
-                columns: new[] { "Id", "Date", "Name" },
-                values: new object[,]
-                {
-                    { 1, new DateOnly(2026, 12, 25), "Christmas Day" },
-                    { 2, new DateOnly(2027, 1, 1), "New Year's Day" },
-                    { 3, new DateOnly(2027, 5, 1), "Labour Day" },
-                    { 4, new DateOnly(2027, 5, 25), "Independence Day" },
-                    { 5, new DateOnly(2027, 12, 25), "Christmas Day" }
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_PublicHolidays_Date",
                 table: "PublicHolidays",

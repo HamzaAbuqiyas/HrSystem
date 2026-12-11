@@ -1,0 +1,14 @@
+[
+  { "title": "Code of Conduct", "category": "Compliance", "provider": "HR team", "durationHours": 1, "mandatory": true, "validityMonths": 12,
+    "description": "Our values, respectful behaviour, conflicts of interest and how to report a concern." },
+  { "title": "Information Security Awareness", "category": "Compliance", "provider": "IT security", "durationHours": 1.5, "mandatory": true, "validityMonths": 12,
+    "description": "Phishing, passwords, MFA and handling personal data." },
+  { "title": "Fire Safety & First Aid", "category": "Safety", "provider": "Civil Defense", "durationHours": 3, "mandatory": true, "validityMonths": 24,
+    "description": "Evacuation plan, extinguishers and basic first aid." },
+  { "title": "Clean Code in C#", "category": "Technical", "provider": "Internal academy", "durationHours": 8, "mandatory": false, "validityMonths": null,
+    "description": "Naming, small functions, SOLID and refactoring with tests." },
+  { "title": "Leading Effective 1:1s", "category": "Leadership", "provider": "Internal academy", "durationHours": 2, "mandatory": false, "validityMonths": null,
+    "description": "Run one-to-ones that build trust and growth." },
+  { "title": "Giving and Receiving Feedback", "category": "SoftSkills", "provider": "Internal academy", "durationHours": 2, "mandatory": false, "validityMonths": null,
+    "description": "The SBI model and how to make feedback useful." }
+]

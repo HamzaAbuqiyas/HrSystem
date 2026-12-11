@@ -1,13 +1,12 @@
 namespace Engagement.Api.Models;
 
-public enum AnnouncementCategory { General, Policy, Event, Celebration }
 
 public class Announcement
 {
     public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Body { get; set; } = string.Empty;
-    public AnnouncementCategory Category { get; set; }
+    public string Category { get; set; } = string.Empty;   // a name from the "AnnouncementCategory" list
     public bool Pinned { get; set; }
     public string Author { get; set; } = string.Empty;
     public DateTime PublishedAtUtc { get; set; }

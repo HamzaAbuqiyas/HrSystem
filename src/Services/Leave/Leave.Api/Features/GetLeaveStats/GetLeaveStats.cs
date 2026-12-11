@@ -6,10 +6,11 @@ using Marten;
 namespace Leave.Api.Features.GetLeaveStats;
 
 // Numbers for the reports page: APPROVED leave days per month and type, plus today's situation.
-public record MonthLeaveDays(int Month, int Annual, int Sick, int Unpaid);
-public record LeaveStats(int Year, int PendingRequests, int OnLeaveToday, IReadOnlyList<MonthLeaveDays> ByMonth);
+// Days is keyed by leave type NAME: a type an admin adds tomorrow shows up here with no code change.
+public record MonthLeaveDays(int Month, Dictionary<string, int> Days);
+public record LeaveStats(int Year, int PendingRequests, int OnLeaveToday, IReadOnlyList<string> Types, IReadOnlyList<MonthLeaveDays> ByMonth);
 
-public class GetLeaveStatsHandler(IQuerySession session)
+public class GetLeaveStatsHandler(IQuerySession session, LeavePolicy.Grpc.LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy)
 {
     public async Task<LeaveStats> HandleAsync(int year, DateOnly today, CancellationToken cancellationToken)
     {
@@ -23,15 +24,17 @@ public class GetLeaveStatsHandler(IQuerySession session)
         var onLeaveToday = await session.Query<LeaveRequest>()
             .CountAsync(l => l.Status == LeaveStatus.Approved && l.StartDate <= today && l.EndDate >= today, cancellationToken);
 
-        // A leave is counted in the month it STARTS (simple, and good enough for a yearly overview).
-        int Days(int month, LeaveType type) =>
-            approved.Where(l => l.StartDate.Month == month && l.Type == type).Sum(l => l.Days);
+        // The types come from the database (incl. switched-off ones that still have leaves this year).
+        var configured = (await leavePolicy.GetEntitlementsAsync(new LeavePolicy.Grpc.GetEntitlementsRequest { IncludeInactive = true }, cancellationToken: cancellationToken))
+            .Entitlements.Select(e => e.LeaveType);
+        var types = configured.Concat(approved.Select(l => l.Type)).Distinct().ToList();
 
+        // A leave is counted in the month it STARTS (simple, and good enough for a yearly overview).
         var byMonth = Enumerable.Range(1, 12)
-            .Select(m => new MonthLeaveDays(m, Days(m, LeaveType.Annual), Days(m, LeaveType.Sick), Days(m, LeaveType.Unpaid)))
+            .Select(m => new MonthLeaveDays(m, types.ToDictionary(t => t, t => approved.Where(l => l.StartDate.Month == m && l.Type == t).Sum(l => l.Days))))
             .ToList();
 
-        return new LeaveStats(year, pending, onLeaveToday, byMonth);
+        return new LeaveStats(year, pending, onLeaveToday, types, byMonth);
     }
 }
 

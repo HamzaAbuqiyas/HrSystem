@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Messaging.Events;
+using BuildingBlocks.ReferenceData;
 using Expenses.Api.Data;
 using Expenses.Api.Models;
 using MassTransit;
@@ -8,12 +9,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Expenses.Api.Endpoints;
 
-public record SubmitClaimRequest(ExpenseCategory Category, decimal Amount, DateOnly ExpenseDate, string Description);
+public record SubmitClaimRequest(string Category, decimal Amount, DateOnly ExpenseDate, string Description);
 public record RejectRequest(string? Reason);
 public record EmployeeReimbursement(Guid EmployeeId, decimal Total, IReadOnlyList<Guid> ClaimIds);
 
 public static class ExpenseEndpoints
 {
+    public const string CategoryList = "ExpenseCategory";
+
     public static void MapExpenseEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api/expenses");
@@ -22,10 +25,14 @@ public static class ExpenseEndpoints
         api.MapPost("/", async (SubmitClaimRequest r, ClaimsPrincipal user, ExpensesContext db, CancellationToken ct) =>
         {
             if (user.EmployeeId() is not { } me) return Results.Problem("Only employees can submit claims.", statusCode: 403);
-            if (r.Amount <= 0 || r.Amount > ExpenseClaim.MaxAmount) return Results.BadRequest($"The amount must be between 0.01 and {ExpenseClaim.MaxAmount:N0}.");
+            // The expense POLICY is data: categories and limits come from the database (admin Settings).
+            if (!await db.IsActiveLookupAsync(CategoryList, r.Category, ct)) return Results.BadRequest($"'{r.Category}' is not an expense category.");
+            var maxAmount = await db.NumberSettingAsync("MaxClaimAmount", ct);
+            if (r.Amount <= 0 || r.Amount > maxAmount) return Results.BadRequest($"The amount must be between 0.01 and {maxAmount:N0}.");
             if (string.IsNullOrWhiteSpace(r.Description) || r.Description.Length > 500) return Results.BadRequest("A description is required (500 characters max).");
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            if (r.ExpenseDate > today || r.ExpenseDate < today.AddDays(-90)) return Results.BadRequest("The expense must be from the last 90 days.");
+            var window = (int)await db.NumberSettingAsync("ClaimWindowDays", ct);
+            if (r.ExpenseDate > today || r.ExpenseDate < today.AddDays(-window)) return Results.BadRequest($"The expense must be from the last {window} days.");
 
             var claim = new ExpenseClaim
             {

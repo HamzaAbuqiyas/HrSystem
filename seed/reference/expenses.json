@@ -1,0 +1,9 @@
+{
+  "lookups": {
+    "ExpenseCategory": [ "Travel", "Meals", "Equipment", "Training", "Other" ]
+  },
+  "settings": [
+    { "key": "MaxClaimAmount", "value": "10000", "description": "Largest amount allowed in one expense claim", "min": 1, "max": 1000000 },
+    { "key": "ClaimWindowDays", "value": "90", "description": "How many days back an expense can be claimed", "min": 1, "max": 365 }
+  ]
+}

@@ -23,7 +23,7 @@ public class GetLeaveBalanceHandler(IQuerySession session, LeavePolicyProtoServi
 
         return entitlements.Entitlements.Select(e =>
         {
-            var ofType = leaves.Where(l => l.Type.ToString() == e.LeaveType).ToList();
+            var ofType = leaves.Where(l => l.Type == e.LeaveType).ToList();
             var used = ofType.Where(l => l.Status == LeaveStatus.Approved).Sum(l => l.Days);
             var pending = ofType.Where(l => l.Status == LeaveStatus.Pending).Sum(l => l.Days);
             return new LeaveBalance(e.LeaveType, e.DaysPerYear, used, pending, e.DaysPerYear - used - pending);

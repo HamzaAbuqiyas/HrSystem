@@ -2,6 +2,8 @@ using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using BuildingBlocks.Messaging.MassTransit;
 using BuildingBlocks.Observability;
+using BuildingBlocks.ReferenceData;
+using BuildingBlocks.Seeding;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Payroll.Api.Calculation;
@@ -19,7 +21,6 @@ var postgres = builder.Configuration.GetConnectionString("PayrollDb")!;
 builder.Services.AddDbContext<PayrollContext>(options => options.UseNpgsql(postgres));
 
 // Tax / social security rates: from configuration.
-builder.Services.Configure<PayrollOptions>(builder.Configuration.GetSection("Payroll"));
 builder.Services.AddScoped<RunPayrollService>();
 builder.Services.AddSingleton(TimeProvider.System);
 
@@ -51,6 +52,7 @@ builder.Services.AddMessageBroker(builder.Configuration, configure: bus =>
 // QuestPDF is free for small companies / open source ("Community" license).
 QuestPDF.Settings.License = LicenseType.Community;
 
+builder.Services.AddSeedFiles();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -61,7 +63,9 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<PayrollContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<PayrollContext>();
+    await db.Database.MigrateAsync();
+    await db.SeedReferenceDataAsync(scope.ServiceProvider.GetRequiredService<SeedFiles>(), "payroll.json"); // missing settings <- seed/reference
 }
 
 app.UseExceptionHandler();
@@ -69,6 +73,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapPayrollEndpoints();
+app.MapReferenceData<PayrollContext>("/api/payroll"); // admin Settings (no lists, only settings)
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

@@ -3,9 +3,9 @@ import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { DocumentCategory, EmployeeDocument } from '../core/models';
+import { DocumentCategory, EmployeeDocument, LookupItem } from '../core/models';
+import { humanize } from '../core/lookups';
 
-const CATEGORY_LABELS: Record<DocumentCategory, string> = { Contract: 'Contract', IdDocument: 'ID document', Certificate: 'Certificate', Other: 'Other' };
 
 // Shown on a profile page: the employee's files (contract, ID, certificates...).
 @Component({
@@ -16,7 +16,7 @@ const CATEGORY_LABELS: Record<DocumentCategory, string> = { Contract: 'Contract'
       <h3>Documents</h3>
       <form class="toolbar" (ngSubmit)="upload()">
         <select name="cat" [(ngModel)]="category">
-          @for (c of categories; track c) { <option [value]="c">{{ labels[c] }}</option> }
+          @for (c of categories(); track c.id) { <option [value]="c.name">{{ label(c.name) }}</option> }
         </select>
         <input #picker type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" (change)="pick(picker.files)" />
         <button type="submit" class="small" [disabled]="!file || busy()">{{ busy() ? 'Uploading…' : 'Upload' }}</button>
@@ -29,7 +29,7 @@ const CATEGORY_LABELS: Record<DocumentCategory, string> = { Contract: 'Contract'
           @for (d of documents(); track d.id) {
             <tr>
               <td>📄 <a href="" (click)="$event.preventDefault(); download(d)">{{ d.fileName }}</a></td>
-              <td><span class="badge">{{ labels[d.category] }}</span></td>
+              <td><span class="badge">{{ label(d.category) }}</span></td>
               <td class="muted">{{ size(d.sizeBytes) }}</td>
               <td class="muted">{{ d.uploadedAtUtc | date: 'mediumDate' }} · {{ d.uploadedBy }}</td>
               @if (auth.isAdmin()) { <td><button class="small danger" (click)="remove(d)">Delete</button></td> }
@@ -48,13 +48,14 @@ export class DocumentsComponent {
   readonly documents = signal<EmployeeDocument[]>([]);
   readonly busy = signal(false);
   readonly error = signal('');
-  readonly categories = Object.keys(CATEGORY_LABELS) as DocumentCategory[];
-  readonly labels = CATEGORY_LABELS;
+  readonly categories = signal<LookupItem[]>([]); // admin-managed list (Settings)
+  readonly label = humanize;
 
-  category: DocumentCategory = 'Contract';
+  category: DocumentCategory = '';
   file: File | null = null;
 
   constructor() {
+    this.api.lookups('employees', 'DocumentCategory').then(list => { this.categories.set(list); this.category ||= list[0]?.name ?? ''; });
     effect(() => { this.load(this.employeeId()); });
   }
 

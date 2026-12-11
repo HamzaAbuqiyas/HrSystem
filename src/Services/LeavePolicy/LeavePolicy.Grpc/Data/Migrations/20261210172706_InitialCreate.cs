@@ -26,16 +26,6 @@ namespace LeavePolicy.Grpc.Data.Migrations
                     table.PrimaryKey("PK_Entitlements", x => x.Id);
                 });
 
-            migrationBuilder.InsertData(
-                table: "Entitlements",
-                columns: new[] { "Id", "DaysPerYear", "LeaveType" },
-                values: new object[,]
-                {
-                    { 1, 21, "Annual" },
-                    { 2, 14, "Sick" },
-                    { 3, 30, "Unpaid" }
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_Entitlements_LeaveType",
                 table: "Entitlements",

@@ -3,7 +3,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { ExpenseCategory, ExpenseClaim, ExpenseStatus } from '../core/models';
+import { ExpenseCategory, ExpenseClaim, ExpenseStatus, LookupItem } from '../core/models';
 import { IconComponent } from '../ui/icon';
 
 @Component({
@@ -36,7 +36,7 @@ import { IconComponent } from '../ui/icon';
           <div class="row">
             <label>Category
               <select name="cat" [(ngModel)]="form.category">
-                @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+                @for (c of categories(); track c.id) { <option [value]="c.name">{{ c.name }}</option> }
               </select>
             </label>
             <label>Amount ($) <input name="amount" type="number" min="0.01" max="10000" step="0.01" [(ngModel)]="form.amount" required /></label>
@@ -86,7 +86,7 @@ import { IconComponent } from '../ui/icon';
 export class ExpensesPage implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
-  readonly categories: ExpenseCategory[] = ['Travel', 'Meals', 'Equipment', 'Training', 'Other'];
+  readonly categories = signal<LookupItem[]>([]); // admin-managed list (Settings)
   readonly today = new Date().toISOString().slice(0, 10);
 
   readonly tab = signal<'mine' | 'team'>(this.auth.user()?.employeeId ? 'mine' : 'team'); // an admin without an employee record has no claims of their own
@@ -95,9 +95,13 @@ export class ExpensesPage implements OnInit {
   readonly toApprove = computed(() => this.team().filter(c => c.status === 'Submitted' && c.employeeId !== this.auth.user()?.employeeId));
   readonly message = signal('');
   readonly error = signal('');
-  form = { category: 'Travel' as ExpenseCategory, amount: null as number | null, expenseDate: this.today, description: '' };
+  form = { category: '' as ExpenseCategory, amount: null as number | null, expenseDate: this.today, description: '' };
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    this.categories.set(await this.api.lookups('expenses', 'ExpenseCategory'));
+    this.form.category = this.categories()[0]?.name ?? '';
+    await this.load();
+  }
 
   sum(status: ExpenseStatus) { return this.mine().filter(c => c.status === status).reduce((a, c) => a + c.amount, 0); }
   badge(s: ExpenseStatus) { return 'badge ' + ({ Submitted: 'pending', Approved: 'info', Rejected: 'rejected', Paid: 'approved' })[s]; }

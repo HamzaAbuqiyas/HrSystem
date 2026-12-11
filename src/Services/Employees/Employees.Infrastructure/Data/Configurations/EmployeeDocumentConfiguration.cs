@@ -14,7 +14,7 @@ public class EmployeeDocumentConfiguration : IEntityTypeConfiguration<EmployeeDo
         builder.Property(d => d.EmployeeId).HasConversion(new ValueConverter<EmployeeId, Guid>(id => id.Value, v => new EmployeeId(v)));
         builder.HasOne<Employee>().WithMany().HasForeignKey(d => d.EmployeeId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(d => d.EmployeeId);
-        builder.Property(d => d.Category).HasConversion<string>().HasMaxLength(20);
+        builder.Property(d => d.Category).HasMaxLength(50);
         builder.Property(d => d.FileName).HasMaxLength(150).IsRequired();
         builder.Property(d => d.ContentType).HasMaxLength(50).IsRequired();
         builder.Property(d => d.StorageKey).HasMaxLength(100).IsRequired();

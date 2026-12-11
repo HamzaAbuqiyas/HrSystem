@@ -4,6 +4,8 @@ using Employees.Api.Exceptions;
 using Employees.Application;
 using Employees.Infrastructure;
 using BuildingBlocks.Auth;
+using BuildingBlocks.ReferenceData;
+using Employees.Infrastructure.Data;
 using BuildingBlocks.Messaging.MassTransit;
 using Microsoft.AspNetCore.Mvc;
 
@@ -67,6 +69,7 @@ app.UseAuthentication(); // 1. read the token -> who is the user?
 app.UseAuthorization();  // 2. check the rules -> are they allowed?
 
 app.MapControllers();
+app.MapReferenceData<ApplicationDbContext>("/api/employees", "DocumentCategory"); // admin Settings
 
 app.MapHealthChecks("/health").AllowAnonymous(); // "Healthy" when the API is up AND the database answers
 

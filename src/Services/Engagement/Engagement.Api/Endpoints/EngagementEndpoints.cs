@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BuildingBlocks.Auth;
+using BuildingBlocks.ReferenceData;
 using BuildingBlocks.Messaging.Events;
 using Engagement.Api.Data;
 using Engagement.Api.Models;
@@ -8,16 +9,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Engagement.Api.Endpoints;
 
-public record AnnouncementRequest(string Title, string Body, AnnouncementCategory Category, bool Pinned);
+public record AnnouncementRequest(string Title, string Body, string Category, bool Pinned);
 public record SurveyRequest(string Question, SurveyKind Kind, int OpenDays);
 public record AnswerRequest(int Score, string? Comment);
 public record SurveyDto(Guid Id, string Question, SurveyKind Kind, int MinScore, int MaxScore, DateOnly ClosesOn, bool IsOpen, bool Answered, int Responses);
 
 public static class EngagementEndpoints
 {
-    // Below this, results are hidden: with 2 answers you could guess who said what.
-    public const int AnonymityThreshold = 3;
-
     public static void MapEngagementEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api/engagement");
@@ -31,6 +29,7 @@ public static class EngagementEndpoints
         {
             if (string.IsNullOrWhiteSpace(r.Title) || r.Title.Length > 200 || string.IsNullOrWhiteSpace(r.Body) || r.Body.Length > 4000)
                 return Results.BadRequest("A title (200 max) and a text (4000 max) are required.");
+            if (!await db.IsActiveLookupAsync("AnnouncementCategory", r.Category, ct)) return Results.BadRequest($"'{r.Category}' is not an announcement category.");
             var a = new Announcement { Id = Guid.NewGuid(), Title = r.Title.Trim(), Body = r.Body.Trim(), Category = r.Category, Pinned = r.Pinned, Author = user.Email(), PublishedAtUtc = DateTime.UtcNow };
             db.Announcements.Add(a);
             await publish.Publish(new AnnouncementPublishedIntegrationEvent(a.Id, a.Title, a.Category.ToString()), ct);
@@ -93,8 +92,10 @@ public static class EngagementEndpoints
             var survey = await db.Surveys.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id, ct);
             if (survey is null) return Results.NotFound();
             var responses = await db.Responses.AsNoTracking().Where(r => r.SurveyId == id).ToListAsync(ct);
-            if (responses.Count < AnonymityThreshold)
-                return Results.Ok(new { survey.Question, survey.Kind, Responses = responses.Count, Hidden = true, Threshold = AnonymityThreshold });
+            // How many answers are needed before results are shown is a company setting (data), not a constant.
+            var threshold = (int)await db.NumberSettingAsync("AnonymityThreshold", ct);
+            if (responses.Count < threshold)
+                return Results.Ok(new { survey.Question, survey.Kind, Responses = responses.Count, Hidden = true, Threshold = threshold });
 
             var distribution = Enumerable.Range(survey.MinScore, survey.MaxScore - survey.MinScore + 1)
                 .Select(score => new { Score = score, Count = responses.Count(r => r.Score == score) });

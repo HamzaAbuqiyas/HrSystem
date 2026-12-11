@@ -180,19 +180,6 @@ namespace Development.Api.Data.Migrations
                         principalColumn: "OutboxId");
                 });
 
-            migrationBuilder.InsertData(
-                table: "Courses",
-                columns: new[] { "Id", "Category", "Description", "DurationHours", "IsActive", "Mandatory", "Provider", "Title", "ValidityMonths" },
-                values: new object[,]
-                {
-                    { new Guid("5c0e2a10-0000-4000-8000-000000000001"), "Compliance", "Our values, respectful behaviour, conflicts of interest and how to report a concern.", 1m, true, true, "HR team", "Code of Conduct", 12 },
-                    { new Guid("5c0e2a10-0000-4000-8000-000000000002"), "Compliance", "Phishing, passwords, MFA and handling personal data.", 1.5m, true, true, "IT security", "Information Security Awareness", 12 },
-                    { new Guid("5c0e2a10-0000-4000-8000-000000000003"), "Safety", "Evacuation plan, extinguishers and basic first aid.", 3m, true, true, "Civil Defense", "Fire Safety & First Aid", 24 },
-                    { new Guid("5c0e2a10-0000-4000-8000-000000000004"), "Technical", "Naming, small functions, SOLID and refactoring with tests.", 8m, true, false, "Internal academy", "Clean Code in C#", null },
-                    { new Guid("5c0e2a10-0000-4000-8000-000000000005"), "Leadership", "Run one-to-ones that build trust and growth.", 2m, true, false, "Internal academy", "Leading Effective 1:1s", null },
-                    { new Guid("5c0e2a10-0000-4000-8000-000000000006"), "SoftSkills", "The SBI model and how to make feedback useful.", 2m, true, false, "Internal academy", "Giving and Receiving Feedback", null }
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_Enrollments_CourseId",
                 table: "Enrollments",

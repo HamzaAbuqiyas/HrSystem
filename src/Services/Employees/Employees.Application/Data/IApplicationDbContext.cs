@@ -1,3 +1,4 @@
+using BuildingBlocks.ReferenceData;
 using Employees.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,8 @@ public interface IApplicationDbContext
     DbSet<PerformanceReview> PerformanceReviews { get; }
 
     DbSet<EmployeeDocument> EmployeeDocuments { get; }
+
+    DbSet<LookupItem> Lookups { get; }   // admin-managed lists (document categories)
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

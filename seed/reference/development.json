@@ -1,0 +1,9 @@
+{
+  "lookups": {
+    "CourseCategory": [ "Compliance", "Technical", "Leadership", "SoftSkills", "Safety" ]
+  },
+  "settings": [
+    { "key": "MandatoryTrainingDueDays", "value": "14", "description": "Days a new hire has to finish the mandatory courses", "min": 1, "max": 180 },
+    { "key": "ExpiryWarningDays", "value": "30", "description": "A certificate shows 'expiring soon' this many days before it expires", "min": 1, "max": 365 }
+  ]
+}

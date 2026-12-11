@@ -2,7 +2,8 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Department, Employee, Holiday, LeaveCalendar } from '../core/models';
+import { Department, Employee, Holiday, LeaveCalendar, LeaveTypeInfo } from '../core/models';
+import { seriesColor } from '../core/leave-types';
 
 interface Chip { name: string; type: string; status: string; }
 interface Day { date: string; day: number; inMonth: boolean; weekend: boolean; today: boolean; holiday?: string; chips: Chip[]; }
@@ -28,7 +29,7 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
         <option value="">All departments</option>
         @for (d of departments(); track d.id) { <option [value]="d.id">{{ d.name }}</option> }
       </select>
-      <span class="legend"><i class="chip annual"></i>Annual <i class="chip sick"></i>Sick <i class="chip unpaid"></i>Unpaid
+      <span class="legend">@for (t of types(); track t.name; let i = $index) { <i class="chip" [style.--c]="color(t.name)"></i>{{ t.name }} }
         <i class="chip pending-demo"></i>Pending <i class="sq holiday"></i>Holiday <i class="sq weekend"></i>Weekend</span>
     </div>
     @if (error()) { <p class="error">{{ error() }}</p> }
@@ -40,7 +41,7 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
           <span class="num">{{ d.day }}</span>
           @if (d.holiday) { <span class="holiday-name">🎉 {{ d.holiday }}</span> }
           @for (c of d.chips; track $index) {
-            <span class="chip" [class]="c.type.toLowerCase()" [class.pending]="c.status === 'Pending'" [title]="c.name + ' · ' + c.type + ' · ' + c.status">{{ c.name }}</span>
+            <span class="chip" [style.--c]="color(c.type)" [class.pending]="c.status === 'Pending'" [title]="c.name + ' · ' + c.type + ' · ' + c.status">{{ c.name }}</span>
           }
         </div>
       }
@@ -111,11 +112,15 @@ export class CalendarPage implements OnInit {
 
   async ngOnInit() {
     try {
+      this.types.set(await this.api.leaveTypes(true)); // incl. switched-off types (old leaves still use them)
       this.employees.set(await this.api.employees());
       this.departments.set(await this.api.departments());
     } catch (e) { this.error.set(errorMessage(e)); }
     await this.load();
   }
+
+  readonly types = signal<LeaveTypeInfo[]>([]);
+  color(type: string) { return seriesColor(this.types().findIndex(t => t.name === type)); }
 
   async move(months: number) {
     const m = this.month();

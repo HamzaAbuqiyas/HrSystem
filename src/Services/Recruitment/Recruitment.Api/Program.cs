@@ -3,6 +3,8 @@ using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using BuildingBlocks.Messaging.MassTransit;
 using BuildingBlocks.Observability;
+using BuildingBlocks.ReferenceData;
+using BuildingBlocks.Seeding;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Recruitment.Api.Clients;
@@ -27,6 +29,7 @@ builder.Services.AddRefitClient<IEmployeesApi>()
 builder.Services.AddMessageBroker(builder.Configuration, configure: bus =>
     bus.AddEntityFrameworkOutbox<RecruitmentContext>(o => { o.UsePostgres(); o.UseBusOutbox(); o.QueryDelay = TimeSpan.FromSeconds(1); }));
 
+builder.Services.AddSeedFiles();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -36,12 +39,15 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<RecruitmentContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<RecruitmentContext>();
+    await db.Database.MigrateAsync();
+    await db.SeedReferenceDataAsync(scope.ServiceProvider.GetRequiredService<SeedFiles>(), "recruitment.json"); // empty lists <- seed/reference
 }
 
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapRecruitmentEndpoints();
+app.MapReferenceData<RecruitmentContext>("/api/recruitment", "EmploymentType"); // admin Settings
 app.MapHealthChecks("/health").AllowAnonymous();
 app.Run();

@@ -26,10 +26,19 @@ namespace LeavePolicy.Grpc.Data.Migrations
                     b.Property<int>("DaysPerYear")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsPaid")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("LeaveType")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -37,26 +46,6 @@ namespace LeavePolicy.Grpc.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Entitlements");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            DaysPerYear = 21,
-                            LeaveType = "Annual"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            DaysPerYear = 14,
-                            LeaveType = "Sick"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            DaysPerYear = 30,
-                            LeaveType = "Unpaid"
-                        });
                 });
 
             modelBuilder.Entity("LeavePolicy.Grpc.Models.PublicHoliday", b =>
@@ -79,38 +68,23 @@ namespace LeavePolicy.Grpc.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("PublicHolidays");
+                });
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Date = new DateOnly(2026, 12, 25),
-                            Name = "Christmas Day"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Date = new DateOnly(2027, 1, 1),
-                            Name = "New Year's Day"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Date = new DateOnly(2027, 5, 1),
-                            Name = "Labour Day"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Date = new DateOnly(2027, 5, 25),
-                            Name = "Independence Day"
-                        },
-                        new
-                        {
-                            Id = 5,
-                            Date = new DateOnly(2027, 12, 25),
-                            Name = "Christmas Day"
-                        });
+            modelBuilder.Entity("LeavePolicy.Grpc.Models.WeekendDay", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Day")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Day")
+                        .IsUnique();
+
+                    b.ToTable("WeekendDays");
                 });
 #pragma warning restore 612, 618
         }

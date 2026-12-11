@@ -1,7 +1,7 @@
+using BuildingBlocks.ReferenceData;
 using BuildingBlocks.Messaging.Events;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Payroll.Api.Clients;
 using Payroll.Api.Data;
 using Payroll.Api.Models;
@@ -19,7 +19,6 @@ public class RunPayrollService(
     ILeaveApi leaveApi,
     IExpensesApi expensesApi,
     IPublishEndpoint publishEndpoint,
-    IOptions<PayrollOptions> options,
     TimeProvider clock,
     ILogger<RunPayrollService> logger)
 {
@@ -43,6 +42,13 @@ public class RunPayrollService(
         var reimbursements = (await expensesApi.GetReimbursementsAsync(year, month, cancellationToken)).ToDictionary(r => r.EmployeeId);
         var paidClaimIds = new List<Guid>();
 
+        // Today's legal rates, from the Settings table (an admin updates them when the law changes).
+        var rates = new PayrollOptions
+        {
+            SocialSecurityRate = await db.NumberSettingAsync("SocialSecurityRate", cancellationToken),
+            IncomeTaxRate = await db.NumberSettingAsync("IncomeTaxRate", cancellationToken)
+        };
+
         var run = new PayrollRun
         {
             Id = Guid.NewGuid(), Year = year, Month = month, WorkingDays = leave.WorkingDays,
@@ -53,7 +59,7 @@ public class RunPayrollService(
         foreach (var e in employees.Where(e => e.HireDate <= last && e.MonthlySalary > 0).OrderBy(e => e.LastName))
         {
             var unpaidDays = unpaid.GetValueOrDefault(e.Id);
-            var amounts = PayslipCalculator.Calculate(e.MonthlySalary!.Value, leave.WorkingDays, unpaidDays, options.Value);
+            var amounts = PayslipCalculator.Calculate(e.MonthlySalary!.Value, leave.WorkingDays, unpaidDays, rates);
 
             var payslip = new Payslip
             {

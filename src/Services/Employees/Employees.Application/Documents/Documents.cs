@@ -18,8 +18,10 @@ public record DocumentDto(Guid Id, Guid EmployeeId, string Category, string File
 
 public record DocumentFile(Stream Content, string ContentType, string FileName);
 
+public static class DocumentCategories { public const string Kind = "DocumentCategory"; }
+
 // ---------- Upload ----------
-public record UploadDocumentCommand(DocumentCaller Caller, Guid EmployeeId, DocumentCategory Category, string FileName, long Length,
+public record UploadDocumentCommand(DocumentCaller Caller, Guid EmployeeId, string Category, string FileName, long Length,
     Stream Content) : IRequest<OperationResult<DocumentDto>>;
 
 public class UploadDocumentCommandHandler(IApplicationDbContext db, IFileStorage storage, TimeProvider clock)
@@ -33,6 +35,10 @@ public class UploadDocumentCommandHandler(IApplicationDbContext db, IFileStorage
         var employeeId = new EmployeeId(request.EmployeeId);
         if (!await db.Employees.AnyAsync(e => e.Id == employeeId, ct))
             return OperationResult<DocumentDto>.NotFound("Employee not found.");
+
+        // Document categories are data (admin Settings), not an enum.
+        if (!await db.Lookups.AnyAsync(l => l.Kind == DocumentCategories.Kind && l.Name == request.Category && l.IsActive, ct))
+            return OperationResult<DocumentDto>.Invalid($"'{request.Category}' is not a document category.");
 
         if (request.Length is 0 or > FileSignature.MaxSizeBytes)
             return OperationResult<DocumentDto>.Invalid("The file must be between 1 byte and 5 MB.");
@@ -132,6 +138,6 @@ public class DeleteDocumentCommandHandler(IApplicationDbContext db, IFileStorage
 
 public static class DocumentMapping
 {
-    public static DocumentDto ToDto(EmployeeDocument d) => new(d.Id, d.EmployeeId.Value, d.Category.ToString(), d.FileName,
+    public static DocumentDto ToDto(EmployeeDocument d) => new(d.Id, d.EmployeeId.Value, d.Category, d.FileName,
         d.ContentType, d.SizeBytes, d.UploadedBy, d.UploadedAtUtc);
 }

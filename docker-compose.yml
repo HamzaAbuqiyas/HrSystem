@@ -14,6 +14,12 @@ x-jwt: &jwt
   Jwt__Audience: "hrsystem"
   Jwt__Key: ${JWT_SIGNING_KEY}
 
+# Starting data comes from JSON files in ./seed (mounted read-only), loaded only into EMPTY tables.
+# SEED_DEMO=false in .env -> reference data only (a clean company, no demo people).
+x-seed: &seed
+  Seed__Path: "/app/seed"
+  Seed__Demo: ${SEED_DEMO:-true}
+
 services:
 
   # ---------- Databases and infrastructure ----------
@@ -103,8 +109,9 @@ services:
       ConnectionStrings__EmployeesDb: "Server=employees-db,1433;Database=EmployeesDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
       Database__MigrateOnStartup: "true"   # create/update the tables when the API starts
       FileStorage__RootPath: "/app/files"   # uploaded documents (volume below)
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
     volumes:
+      - ./seed:/app/seed:ro                 # starting data (JSON), read-only
       - employees-files:/app/files          # uploaded documents survive container rebuilds
     depends_on:
       employees-db:
@@ -140,8 +147,10 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       ConnectionStrings__LeavePolicyDb: "Data Source=/app/data/leavepolicy.db"
+      <<: *seed
     volumes:
       - leavepolicy-data:/app/data
+      - ./seed:/app/seed:ro
 
   attendance-api:
     build:
@@ -176,7 +185,9 @@ services:
       ApiSettings__LeaveUrl: "http://leave-api:8080"
       ApiSettings__ExpensesUrl: "http://expenses-api:8080"
       Database__MigrateOnStartup: "true"
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
+    volumes:
+      - ./seed:/app/seed:ro                 # starting data (JSON), read-only
     depends_on:
       leave-db:
         condition: service_healthy
@@ -194,7 +205,9 @@ services:
       ConnectionStrings__RecruitmentDb: "Host=leave-db;Port=5432;Database=recruitmentdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       Database__MigrateOnStartup: "true"
       ApiSettings__EmployeesUrl: "http://employees-api:8080"
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
+    volumes:
+      - ./seed:/app/seed:ro                 # starting data (JSON), read-only
     depends_on:
       leave-db:
         condition: service_healthy
@@ -211,7 +224,9 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
       ConnectionStrings__ExpensesDb: "Host=leave-db;Port=5432;Database=expensesdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       Database__MigrateOnStartup: "true"
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
+    volumes:
+      - ./seed:/app/seed:ro                 # starting data (JSON), read-only
     depends_on:
       leave-db:
         condition: service_healthy
@@ -228,7 +243,9 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
       ConnectionStrings__AssetsDb: "Host=leave-db;Port=5432;Database=assetsdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       Database__MigrateOnStartup: "true"
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
+    volumes:
+      - ./seed:/app/seed:ro                 # starting data (JSON), read-only
     depends_on:
       leave-db:
         condition: service_healthy
@@ -262,7 +279,9 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
       ConnectionStrings__OnboardingDb: "Host=leave-db;Port=5432;Database=onboardingdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       Database__MigrateOnStartup: "true"
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
+    volumes:
+      - ./seed:/app/seed:ro                 # starting data (JSON), read-only
     depends_on:
       leave-db:
         condition: service_healthy
@@ -279,7 +298,9 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
       ConnectionStrings__DevelopmentDb: "Host=leave-db;Port=5432;Database=developmentdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       Database__MigrateOnStartup: "true"
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
+    volumes:
+      - ./seed:/app/seed:ro                 # starting data (JSON), read-only
     depends_on:
       leave-db:
         condition: service_healthy
@@ -296,7 +317,9 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
       ConnectionStrings__EngagementDb: "Host=leave-db;Port=5432;Database=engagementdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       Database__MigrateOnStartup: "true"
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
+    volumes:
+      - ./seed:/app/seed:ro                 # starting data (JSON), read-only
     depends_on:
       leave-db:
         condition: service_healthy

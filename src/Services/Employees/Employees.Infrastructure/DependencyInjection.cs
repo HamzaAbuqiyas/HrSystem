@@ -1,3 +1,5 @@
+using BuildingBlocks.ReferenceData;
+using BuildingBlocks.Seeding;
 using Employees.Application.Data;
 using Employees.Infrastructure.Data;
 using Employees.Infrastructure.Data.Interceptors;
@@ -31,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
 
         // Health check: "can we reach the database?" (shown at /health)
+        services.AddSeedFiles(); // reads seed/reference/*.json (starting reference data)
         services.AddHealthChecks().AddDbContextCheck<ApplicationDbContext>();
 
         return services;
@@ -56,5 +59,7 @@ public static class DependencyInjection
         using var scope = services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await context.Database.MigrateAsync();
+        // Empty lists <- seed/reference/employees.json (never overwrites what an admin changed).
+        await context.SeedReferenceDataAsync(scope.ServiceProvider.GetRequiredService<SeedFiles>(), "employees.json");
     }
 }

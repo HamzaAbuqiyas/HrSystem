@@ -1,4 +1,5 @@
 using BuildingBlocks.Messaging.Events;
+using BuildingBlocks.ReferenceData;
 using Development.Api.Data;
 using Development.Api.Endpoints;
 using MassTransit;
@@ -6,14 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Development.Api.Consumers;
 
-// A new hire gets every MANDATORY course automatically, due in 14 days.
+// A new hire gets every MANDATORY course automatically, due in N days (the "MandatoryTrainingDueDays" setting).
 // Safe to receive twice: AssignAsync refuses a second open enrollment for the same course.
 public class AssignMandatoryTrainingConsumer(DevelopmentContext db, ILogger<AssignMandatoryTrainingConsumer> logger) : IConsumer<EmployeeCreatedIntegrationEvent>
 {
     public async Task Consume(ConsumeContext<EmployeeCreatedIntegrationEvent> context)
     {
         var e = context.Message;
-        var due = DateOnly.FromDateTime(e.OccurredOnUtc).AddDays(14);
+        var due = DateOnly.FromDateTime(e.OccurredOnUtc).AddDays((int)await db.NumberSettingAsync("MandatoryTrainingDueDays", context.CancellationToken));
         var mandatory = await db.Courses.Where(c => c.Mandatory && c.IsActive).Select(c => c.Id).ToListAsync(context.CancellationToken);
 
         var assigned = new List<Development.Api.Models.Enrollment>();

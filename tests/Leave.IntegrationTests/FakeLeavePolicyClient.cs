@@ -11,13 +11,13 @@ public class FakeLeavePolicyClient : LeavePolicyProtoService.LeavePolicyProtoSer
     public const int DaysPerYear = 10;
 
     public override AsyncUnaryCall<EntitlementModel> GetEntitlementAsync(GetEntitlementRequest request, CallOptions options) =>
-        Call(new EntitlementModel { LeaveType = request.LeaveType, DaysPerYear = DaysPerYear });
+        Call(Model(request.LeaveType));
 
     public override AsyncUnaryCall<EntitlementList> GetEntitlementsAsync(GetEntitlementsRequest request, CallOptions options)
     {
         var list = new EntitlementList();
         foreach (var type in new[] { "Annual", "Sick", "Unpaid" })
-            list.Entitlements.Add(new EntitlementModel { LeaveType = type, DaysPerYear = DaysPerYear });
+            list.Entitlements.Add(Model(type));
         return Call(list);
     }
 
@@ -30,6 +30,10 @@ public class FakeLeavePolicyClient : LeavePolicyProtoService.LeavePolicyProtoSer
             calendar.Holidays.Add(new PublicHolidayModel { Date = "2027-05-25", Name = "Independence Day" });
         return Call(calendar);
     }
+
+    // "Unpaid" is the only unpaid type, like the default seed data.
+    private static EntitlementModel Model(string type) =>
+        new() { LeaveType = type, DaysPerYear = DaysPerYear, IsPaid = type != "Unpaid", IsActive = true };
 
     private static AsyncUnaryCall<T> Call<T>(T response) =>
         new(Task.FromResult(response), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });

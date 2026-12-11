@@ -13,6 +13,10 @@ service LeavePolicyProtoService {
   rpc GetEntitlements (GetEntitlementsRequest) returns (EntitlementList);
   // Admin changes the number of days.
   rpc UpdateEntitlement (UpdateEntitlementRequest) returns (EntitlementModel);
+  // Admin adds a new leave type (e.g. "Maternity"). Leave types are DATA, not code.
+  rpc CreateLeaveType (CreateLeaveTypeRequest) returns (EntitlementModel);
+  // Admin changes the work week (which days are the weekend).
+  rpc SetWeekendDays (SetWeekendDaysRequest) returns (WorkCalendar);
 
   // Working calendar: weekend days + public holidays of a year.
   rpc GetWorkCalendar (GetWorkCalendarRequest) returns (WorkCalendar);
@@ -22,19 +26,35 @@ service LeavePolicyProtoService {
 
 // The numbers (= 1, = 2) are the field IDs on the wire. Never change them once used.
 message GetEntitlementRequest {
-  string leave_type = 1;   // "Annual", "Sick", "Unpaid"
+  string leave_type = 1;   // a name from the LeaveTypes table, e.g. "Annual"
 }
 
-message GetEntitlementsRequest {}
+message GetEntitlementsRequest {
+  bool include_inactive = 1;   // admins see the switched-off types too
+}
 
 message UpdateEntitlementRequest {
   string leave_type = 1;
   int32 days_per_year = 2;
+  bool is_paid = 3;
+  bool is_active = 4;
+}
+
+message CreateLeaveTypeRequest {
+  string leave_type = 1;
+  int32 days_per_year = 2;
+  bool is_paid = 3;
+}
+
+message SetWeekendDaysRequest {
+  repeated int32 days = 1;   // .NET DayOfWeek numbers
 }
 
 message EntitlementModel {
   string leave_type = 1;
   int32 days_per_year = 2;
+  bool is_paid = 3;     // false = unpaid leave: Payroll deducts these days
+  bool is_active = 4;   // false = no new requests (old ones keep their type)
 }
 
 message EntitlementList {

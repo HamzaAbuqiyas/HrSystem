@@ -3,6 +3,8 @@ using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using BuildingBlocks.Messaging.MassTransit;
 using BuildingBlocks.Observability;
+using BuildingBlocks.ReferenceData;
+using BuildingBlocks.Seeding;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Expenses.Api.Data;
@@ -19,6 +21,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddMessageBroker(builder.Configuration, typeof(Program).Assembly, configure: bus =>
     bus.AddEntityFrameworkOutbox<ExpensesContext>(o => { o.UsePostgres(); o.UseBusOutbox(); o.QueryDelay = TimeSpan.FromSeconds(1); }));
 
+builder.Services.AddSeedFiles();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 builder.Services.AddProblemDetails();
@@ -28,12 +31,15 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<ExpensesContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<ExpensesContext>();
+    await db.Database.MigrateAsync();
+    await db.SeedReferenceDataAsync(scope.ServiceProvider.GetRequiredService<SeedFiles>(), "expenses.json"); // empty lists <- seed/reference
 }
 
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapExpenseEndpoints();
+app.MapReferenceData<ExpensesContext>("/api/expenses", ExpenseEndpoints.CategoryList); // admin Settings
 app.MapHealthChecks("/health").AllowAnonymous();
 app.Run();

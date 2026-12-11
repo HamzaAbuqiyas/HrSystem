@@ -1,4 +1,5 @@
 using Assets.Api.Models;
+using BuildingBlocks.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 
 namespace Assets.Api.Data;
@@ -20,10 +21,11 @@ public class AssetsContext(DbContextOptions<AssetsContext> options) : DbContext(
             e.Property(a => a.SerialNumber).HasMaxLength(100);
             e.Property(a => a.AssignedToName).HasMaxLength(201);
             e.Property(a => a.PurchaseCost).HasPrecision(18, 2);
-            e.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(a => a.Type).HasMaxLength(50);
             e.Property(a => a.Status).HasConversion<string>().HasMaxLength(20);
             e.HasMany(a => a.History).WithOne().HasForeignKey(h => h.AssetId);
         });
+        b.AddReferenceData(); // Lookups + Settings tables (admin-managed reference data)
         b.Entity<AssetAssignment>(e =>
         {
             e.Property(h => h.EmployeeName).HasMaxLength(201);

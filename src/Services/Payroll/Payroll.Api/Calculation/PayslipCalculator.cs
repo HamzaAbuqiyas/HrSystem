@@ -1,10 +1,10 @@
 namespace Payroll.Api.Calculation;
 
-// The rates come from configuration ("Payroll" section), not from code: they change by law.
+// The rates change by law, so they are DATA: the Settings table (admin edits them), read at the start of each payroll run.
 public class PayrollOptions
 {
-    public decimal SocialSecurityRate { get; set; } = 0.075m; // 7.5% of gross
-    public decimal IncomeTaxRate { get; set; } = 0.10m;       // 10% of (gross - social security)
+    public decimal SocialSecurityRate { get; set; } // e.g. 0.075 = 7.5% of gross
+    public decimal IncomeTaxRate { get; set; }      // e.g. 0.10 = 10% of (gross - social security)
 }
 
 public record PayslipAmounts(decimal UnpaidDeduction, decimal GrossPay, decimal SocialSecurity, decimal IncomeTax, decimal NetPay);

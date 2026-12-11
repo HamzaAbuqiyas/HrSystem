@@ -1,5 +1,6 @@
 using Engagement.Api.Models;
 using MassTransit;
+using BuildingBlocks.ReferenceData;
 using Microsoft.EntityFrameworkCore;
 
 namespace Engagement.Api.Data;
@@ -19,7 +20,7 @@ public class EngagementContext(DbContextOptions<EngagementContext> options) : Db
             e.Property(a => a.Title).HasMaxLength(200);
             e.Property(a => a.Body).HasMaxLength(4000);
             e.Property(a => a.Author).HasMaxLength(256);
-            e.Property(a => a.Category).HasConversion<string>().HasMaxLength(20);
+            e.Property(a => a.Category).HasMaxLength(50);
         });
         b.Entity<Survey>(e =>
         {
@@ -34,6 +35,7 @@ public class EngagementContext(DbContextOptions<EngagementContext> options) : Db
             e.Property(r => r.Comment).HasMaxLength(1000);
         });
         b.Entity<SurveyParticipation>().HasKey(p => new { p.SurveyId, p.EmployeeId }); // composite key = one answer per person
+        b.AddReferenceData(); // Lookups + Settings tables (admin-managed reference data)
         b.AddOutboxMessageEntity();
         b.AddOutboxStateEntity();
     }

@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Asset, AssetAssignment, AssetStatus, AssetType, Employee } from '../core/models';
+import { Asset, AssetAssignment, AssetStatus, AssetType, Employee, LookupItem } from '../core/models';
 import { IconComponent } from '../ui/icon';
 
 @Component({
@@ -31,7 +31,7 @@ import { IconComponent } from '../ui/icon';
         <form class="card" (ngSubmit)="create()">
           <h3>New asset</h3>
           <div class="row">
-            <label>Type <select name="type" [(ngModel)]="form.type">@for (t of types; track t) { <option [value]="t">{{ t }}</option> }</select></label>
+            <label>Type <select name="type" [(ngModel)]="form.type">@for (t of types(); track t.id) { <option [value]="t.name">{{ t.name }}</option> }</select></label>
             <label>Model <input name="model" [(ngModel)]="form.model" required maxlength="100" placeholder="Dell Latitude 7450" /></label>
             <label>Serial number <input name="sn" [(ngModel)]="form.serialNumber" required maxlength="100" /></label>
           </div>
@@ -95,7 +95,7 @@ import { IconComponent } from '../ui/icon';
 export class AssetsPage implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
-  readonly types: AssetType[] = ['Laptop', 'Monitor', 'Phone', 'Headset', 'Other'];
+  readonly types = signal<LookupItem[]>([]); // admin-managed list (Settings)
   readonly statuses: AssetStatus[] = ['Available', 'Assigned', 'InRepair', 'Retired'];
 
   readonly assets = signal<Asset[]>([]);
@@ -109,7 +109,7 @@ export class AssetsPage implements OnInit {
   readonly message = signal('');
   readonly error = signal('');
   assignTo = '';
-  form = { type: 'Laptop' as AssetType, model: '', serialNumber: '', purchaseDate: null as string | null, purchaseCost: null as number | null };
+  form = { type: '' as AssetType, model: '', serialNumber: '', purchaseDate: null as string | null, purchaseCost: null as number | null };
 
   readonly visible = computed(() => {
     const q = this.search().toLowerCase();
@@ -118,7 +118,11 @@ export class AssetsPage implements OnInit {
   });
 
   async ngOnInit() {
-    if (this.auth.isAdmin()) this.employees.set(await this.api.employees());
+    if (this.auth.isAdmin()) {
+      this.employees.set(await this.api.employees());
+      this.types.set(await this.api.lookups('assets', 'AssetType'));
+      this.form.type = this.types()[0]?.name ?? '';
+    }
     await this.load();
   }
 

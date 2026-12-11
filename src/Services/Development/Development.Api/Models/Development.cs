@@ -34,7 +34,6 @@ public class KeyResult
 }
 
 // ---------- Training ----------
-public enum CourseCategory { Compliance, Technical, Leadership, SoftSkills, Safety }
 public enum EnrollmentStatus { Assigned, Completed }
 
 public class Course
@@ -42,7 +41,7 @@ public class Course
     public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    public CourseCategory Category { get; set; }
+    public string Category { get; set; } = string.Empty;   // a name from the "CourseCategory" list (admin-managed data)
     public string Provider { get; set; } = string.Empty;
     public decimal DurationHours { get; set; }
     public bool Mandatory { get; set; }          // everybody must have it (compliance)

@@ -1,0 +1,5 @@
+{
+  "lookups": {
+    "AssetType": [ "Laptop", "Monitor", "Phone", "Headset", "Other" ]
+  }
+}

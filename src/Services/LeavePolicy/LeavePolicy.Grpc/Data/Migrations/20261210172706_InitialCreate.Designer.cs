@@ -40,25 +40,6 @@ namespace LeavePolicy.Grpc.Data.Migrations
 
                     b.ToTable("Entitlements");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            DaysPerYear = 21,
-                            LeaveType = "Annual"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            DaysPerYear = 14,
-                            LeaveType = "Sick"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            DaysPerYear = 30,
-                            LeaveType = "Unpaid"
-                        });
                 });
 #pragma warning restore 612, 618
         }

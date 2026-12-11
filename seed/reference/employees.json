@@ -1,0 +1,5 @@
+{
+  "lookups": {
+    "DocumentCategory": [ "Contract", "IdDocument", "Certificate", "Other" ]
+  }
+}

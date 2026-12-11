@@ -9,6 +9,7 @@ public enum RequestLeaveOutcome
     Overlap,
     NotEnoughDays,
     NoWorkingDays,
+    UnknownType,
     PolicyUnavailable
 }
 

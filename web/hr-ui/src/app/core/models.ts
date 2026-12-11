@@ -50,7 +50,8 @@ export interface OrgChartNode {
   reports: OrgChartNode[];
 }
 
-export type LeaveType = 'Annual' | 'Sick' | 'Unpaid';
+export type LeaveType = string; // a name from the LeaveTypes table (admin-managed data)
+export interface LeaveTypeInfo { name: string; daysPerYear: number; isPaid: boolean; isActive: boolean; }
 export type LeaveStatus = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled';
 
 export interface Leave {
@@ -92,7 +93,7 @@ export interface EmployeeStats {
   activeEmployees: number; inactiveEmployees: number; departments: number; monthlyPayroll: number; averageTenureYears: number;
   byDepartment: DepartmentStats[]; hiresLast12Months: { year: number; month: number; hires: number }[];
 }
-export interface LeaveStats { year: number; pendingRequests: number; onLeaveToday: number; byMonth: { month: number; annual: number; sick: number; unpaid: number }[]; }
+export interface LeaveStats { year: number; pendingRequests: number; onLeaveToday: number; types: string[]; byMonth: { month: number; days: Record<string, number> }[]; }
 
 export type ReviewStatus = 'Draft' | 'Submitted' | 'Acknowledged';
 export interface Review {
@@ -101,11 +102,14 @@ export interface Review {
   createdAtUtc: string; submittedAtUtc: string | null; acknowledgedAtUtc: string | null;
 }
 
-export type DocumentCategory = 'Contract' | 'IdDocument' | 'Certificate' | 'Other';
+// Reference data (admin-managed lists): plain names from the database, not fixed unions.
+export interface LookupItem { id: number; kind: string; name: string; isActive: boolean; sortOrder: number; }
+export interface Setting { key: string; value: string; description: string; min: number | null; max: number | null; }
+export type DocumentCategory = string;
 export interface EmployeeDocument { id: string; employeeId: string; category: DocumentCategory; fileName: string; contentType: string; sizeBytes: number; uploadedBy: string; uploadedAtUtc: string; }
 
 // ---------- Recruitment ----------
-export type EmploymentType = 'FullTime' | 'PartTime' | 'Contract' | 'Internship';
+export type EmploymentType = string;
 export type CandidateStage = 'Applied' | 'Screening' | 'Interview' | 'Offer' | 'Hired' | 'Rejected';
 export const PIPELINE: CandidateStage[] = ['Applied', 'Screening', 'Interview', 'Offer', 'Hired'];
 export interface PublicJob {
@@ -123,7 +127,7 @@ export interface Candidate {
 }
 
 // ---------- Expenses ----------
-export type ExpenseCategory = 'Travel' | 'Meals' | 'Equipment' | 'Training' | 'Other';
+export type ExpenseCategory = string;
 export type ExpenseStatus = 'Submitted' | 'Approved' | 'Rejected' | 'Paid';
 export interface ExpenseClaim {
   id: string; employeeId: string; employeeEmail: string; category: ExpenseCategory; amount: number; expenseDate: string; description: string;
@@ -131,7 +135,7 @@ export interface ExpenseClaim {
 }
 
 // ---------- Assets ----------
-export type AssetType = 'Laptop' | 'Monitor' | 'Phone' | 'Headset' | 'Other';
+export type AssetType = string;
 export type AssetStatus = 'Available' | 'Assigned' | 'InRepair' | 'Retired';
 export interface Asset {
   id: string; tag: string; type: AssetType; model: string; serialNumber: string; purchaseDate: string | null; purchaseCost: number | null;
@@ -156,7 +160,7 @@ export interface TemplateTask { id: string; kind: 'Onboarding' | 'Offboarding'; 
 // ---------- Development ----------
 export interface KeyResult { id: string; title: string; start: number; target: number; current: number; unit: string | null; progress: number; }
 export interface Goal { id: string; employeeId: string; title: string; description: string | null; year: number; quarter: number; progress: number; createdBy: string; keyResults: KeyResult[]; }
-export type CourseCategory = 'Compliance' | 'Technical' | 'Leadership' | 'SoftSkills' | 'Safety';
+export type CourseCategory = string;
 export interface Course { id: string; title: string; description: string; category: CourseCategory; provider: string; durationHours: number; mandatory: boolean; validityMonths: number | null; }
 export type EnrollmentState = 'Assigned' | 'Overdue' | 'Completed' | 'ExpiringSoon' | 'Expired';
 export interface Enrollment {
@@ -165,7 +169,7 @@ export interface Enrollment {
 }
 
 // ---------- Engagement ----------
-export type AnnouncementCategory = 'General' | 'Policy' | 'Event' | 'Celebration';
+export type AnnouncementCategory = string;
 export interface Announcement { id: string; title: string; body: string; category: AnnouncementCategory; pinned: boolean; author: string; publishedAtUtc: string; }
 export interface Survey { id: string; question: string; kind: 'ENps' | 'Rating'; minScore: number; maxScore: number; closesOn: string; isOpen: boolean; answered: boolean; responses: number; }
 export interface SurveyResults {

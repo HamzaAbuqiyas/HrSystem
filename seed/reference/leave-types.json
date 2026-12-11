@@ -1,0 +1,5 @@
+[
+  { "name": "Annual", "daysPerYear": 21, "isPaid": true },
+  { "name": "Sick", "daysPerYear": 14, "isPaid": true },
+  { "name": "Unpaid", "daysPerYear": 30, "isPaid": false }
+]

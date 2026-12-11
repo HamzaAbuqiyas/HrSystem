@@ -43,6 +43,7 @@ public class WorkCalendarService(LeavePolicyProtoService.LeavePolicyProtoService
     }
 
     public void Forget(int year) => cache.Remove(CacheKey(year)); // after a holiday was added / removed
+    public void ForgetAround(int year) { for (var y = year - 2; y <= year + 2; y++) Forget(y); } // after the work week changed
 
     private static string CacheKey(int year) => $"work-calendar:{year}";
 }

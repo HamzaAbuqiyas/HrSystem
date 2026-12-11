@@ -31,7 +31,7 @@ public class DocumentsController(ISender sender) : ControllerBase
     // multipart/form-data: "file" + "category". The request may be a bit bigger than the file (form overhead).
     [HttpPost]
     [RequestSizeLimit(6 * 1024 * 1024)]
-    public async Task<IActionResult> Upload(Guid employeeId, IFormFile file, [FromForm] DocumentCategory category, CancellationToken ct)
+    public async Task<IActionResult> Upload(Guid employeeId, IFormFile file, [FromForm] string category, CancellationToken ct)
     {
         await using var stream = file.OpenReadStream();
         var result = await sender.Send(new UploadDocumentCommand(Caller, employeeId, category, file.FileName, file.Length, stream), ct);

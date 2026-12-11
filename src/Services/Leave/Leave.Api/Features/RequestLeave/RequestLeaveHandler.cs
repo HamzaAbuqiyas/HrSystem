@@ -85,17 +85,26 @@ public class RequestLeaveHandler
         try
         {
             entitlement = await _leavePolicy.GetEntitlementAsync(
-                new GetEntitlementRequest { LeaveType = request.Type.ToString() },
+                new GetEntitlementRequest { LeaveType = request.Type ?? "" },
                 cancellationToken: cancellationToken);
 
             // Only WORKING days count (no weekends, no public holidays). Also asks LeavePolicy (the calendar).
             requestedDays = await _workCalendar.CountWorkingDaysAsync(request.StartDate, request.EndDate, cancellationToken);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.NotFound)
+        {
+            return new RequestLeaveResult(RequestLeaveOutcome.UnknownType, Message: $"'{request.Type}' is not a leave type.");
         }
         catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded or StatusCode.Internal)
         {
             // Polly already retried. LeavePolicy is still down: say "try later" (503), don't crash (500).
             return new RequestLeaveResult(RequestLeaveOutcome.PolicyUnavailable,
                 Message: "The leave policy service is unavailable. Please try again in a moment.");
+        }
+
+        if (!entitlement.IsActive)
+        {
+            return new RequestLeaveResult(RequestLeaveOutcome.UnknownType, Message: $"{request.Type} leave is no longer offered.");
         }
 
         if (requestedDays == 0)

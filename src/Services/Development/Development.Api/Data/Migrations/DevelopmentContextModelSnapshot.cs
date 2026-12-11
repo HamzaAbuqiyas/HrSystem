@@ -22,6 +22,67 @@ namespace Development.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BuildingBlocks.ReferenceData.LookupItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Lookups", (string)null);
+                });
+
+            modelBuilder.Entity("BuildingBlocks.ReferenceData.Setting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<decimal?>("Max")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<decimal?>("Min")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("Settings", (string)null);
+                });
+
             modelBuilder.Entity("Development.Api.Models.Course", b =>
                 {
                     b.Property<Guid>("Id")
@@ -30,8 +91,8 @@ namespace Development.Api.Data.Migrations
 
                     b.Property<string>("Category")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -64,77 +125,6 @@ namespace Development.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Courses");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = new Guid("5c0e2a10-0000-4000-8000-000000000001"),
-                            Category = "Compliance",
-                            Description = "Our values, respectful behaviour, conflicts of interest and how to report a concern.",
-                            DurationHours = 1m,
-                            IsActive = true,
-                            Mandatory = true,
-                            Provider = "HR team",
-                            Title = "Code of Conduct",
-                            ValidityMonths = 12
-                        },
-                        new
-                        {
-                            Id = new Guid("5c0e2a10-0000-4000-8000-000000000002"),
-                            Category = "Compliance",
-                            Description = "Phishing, passwords, MFA and handling personal data.",
-                            DurationHours = 1.5m,
-                            IsActive = true,
-                            Mandatory = true,
-                            Provider = "IT security",
-                            Title = "Information Security Awareness",
-                            ValidityMonths = 12
-                        },
-                        new
-                        {
-                            Id = new Guid("5c0e2a10-0000-4000-8000-000000000003"),
-                            Category = "Safety",
-                            Description = "Evacuation plan, extinguishers and basic first aid.",
-                            DurationHours = 3m,
-                            IsActive = true,
-                            Mandatory = true,
-                            Provider = "Civil Defense",
-                            Title = "Fire Safety & First Aid",
-                            ValidityMonths = 24
-                        },
-                        new
-                        {
-                            Id = new Guid("5c0e2a10-0000-4000-8000-000000000004"),
-                            Category = "Technical",
-                            Description = "Naming, small functions, SOLID and refactoring with tests.",
-                            DurationHours = 8m,
-                            IsActive = true,
-                            Mandatory = false,
-                            Provider = "Internal academy",
-                            Title = "Clean Code in C#"
-                        },
-                        new
-                        {
-                            Id = new Guid("5c0e2a10-0000-4000-8000-000000000005"),
-                            Category = "Leadership",
-                            Description = "Run one-to-ones that build trust and growth.",
-                            DurationHours = 2m,
-                            IsActive = true,
-                            Mandatory = false,
-                            Provider = "Internal academy",
-                            Title = "Leading Effective 1:1s"
-                        },
-                        new
-                        {
-                            Id = new Guid("5c0e2a10-0000-4000-8000-000000000006"),
-                            Category = "SoftSkills",
-                            Description = "The SBI model and how to make feedback useful.",
-                            DurationHours = 2m,
-                            IsActive = true,
-                            Mandatory = false,
-                            Provider = "Internal academy",
-                            Title = "Giving and Receiving Feedback"
-                        });
                 });
 
             modelBuilder.Entity("Development.Api.Models.Enrollment", b =>

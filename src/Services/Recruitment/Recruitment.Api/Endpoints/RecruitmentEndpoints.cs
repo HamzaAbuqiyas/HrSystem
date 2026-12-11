@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using System.Security.Claims;
 using BuildingBlocks.Auth;
+using BuildingBlocks.ReferenceData;
 using BuildingBlocks.Messaging.Events;
 using MassTransit;
 using Microsoft.EntityFrameworkCore;
@@ -11,15 +12,15 @@ using Refit;
 
 namespace Recruitment.Api.Endpoints;
 
-public record CreateJobRequest(string Title, Guid DepartmentId, string DepartmentName, string Location, EmploymentType EmploymentType,
+public record CreateJobRequest(string Title, Guid DepartmentId, string DepartmentName, string Location, string EmploymentType,
     string Description, decimal? SalaryMin, decimal? SalaryMax);
 public record ApplyRequest(string FullName, string Email, string? Phone, string? CoverLetter);
 public record MoveStageRequest(CandidateStage Stage, int? Rating, string? Notes);
 public record HireRequest(DateOnly HireDate, decimal MonthlySalary, Guid? ManagerId);
 
-public record PublicJob(Guid Id, string Title, string DepartmentName, string Location, EmploymentType EmploymentType, string Description,
+public record PublicJob(Guid Id, string Title, string DepartmentName, string Location, string EmploymentType, string Description,
     decimal? SalaryMin, decimal? SalaryMax, DateTime CreatedAtUtc);
-public record JobSummary(Guid Id, string Title, Guid DepartmentId, string DepartmentName, string Location, EmploymentType EmploymentType,
+public record JobSummary(Guid Id, string Title, Guid DepartmentId, string DepartmentName, string Location, string EmploymentType,
     string Description, decimal? SalaryMin, decimal? SalaryMax, JobStatus Status, DateTime CreatedAtUtc, Dictionary<string, int> Pipeline);
 public record CandidateDto(Guid Id, Guid JobOpeningId, string FullName, string Email, string? Phone, string? CoverLetter, CandidateStage Stage,
     int? Rating, string? Notes, DateTime AppliedAtUtc, DateTime StageChangedAtUtc, Guid? HiredEmployeeId);
@@ -78,6 +79,7 @@ public static class RecruitmentEndpoints
             if (string.IsNullOrWhiteSpace(r.Title) || r.Title.Length > 100 || r.DepartmentId == Guid.Empty || string.IsNullOrWhiteSpace(r.Location)
                 || r.Description?.Length > 4000 || (r.SalaryMin > r.SalaryMax) || r.SalaryMin < 0)
                 return Results.BadRequest("Title, department and location are required; the salary range must be valid.");
+            if (!await db.IsActiveLookupAsync("EmploymentType", r.EmploymentType, ct)) return Results.BadRequest($"'{r.EmploymentType}' is not an employment type.");
 
             var job = new JobOpening
             {

@@ -153,29 +153,6 @@ namespace Onboarding.Api.Data.Migrations
                         principalColumn: "OutboxId");
                 });
 
-            migrationBuilder.InsertData(
-                table: "Templates",
-                columns: new[] { "Id", "DueOffsetDays", "Kind", "Owner", "SortOrder", "Title" },
-                values: new object[,]
-                {
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000001"), -3, "Onboarding", "HR", 1, "Send the signed employment contract" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000002"), -2, "Onboarding", "IT", 2, "Create email and system accounts" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000003"), -1, "Onboarding", "IT", 3, "Prepare and assign a laptop" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000004"), -1, "Onboarding", "Manager", 4, "Plan the first-week schedule" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000005"), 0, "Onboarding", "HR", 5, "Collect ID and bank details for payroll" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000006"), 0, "Onboarding", "Manager", 6, "Introduce the team and assign a buddy" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000007"), 3, "Onboarding", "Employee", 7, "Read the employee handbook" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000008"), 3, "Onboarding", "Employee", 8, "Upload a copy of your ID in Documents" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-000000000009"), 14, "Onboarding", "Employee", 9, "Complete the mandatory trainings" },
-                    { new Guid("0b6f1c3e-0001-4000-8000-00000000000a"), 30, "Onboarding", "Manager", 10, "30-day check-in meeting" },
-                    { new Guid("0b6f1c3e-0002-4000-8000-000000000001"), 0, "Offboarding", "IT", 11, "Disable email and system accounts" },
-                    { new Guid("0b6f1c3e-0002-4000-8000-000000000002"), 0, "Offboarding", "IT", 12, "Collect laptop, badge and equipment" },
-                    { new Guid("0b6f1c3e-0002-4000-8000-000000000003"), 0, "Offboarding", "Manager", 13, "Knowledge handover to the team" },
-                    { new Guid("0b6f1c3e-0002-4000-8000-000000000004"), 1, "Offboarding", "HR", 14, "Exit interview" },
-                    { new Guid("0b6f1c3e-0002-4000-8000-000000000005"), 3, "Offboarding", "HR", 15, "Issue the experience letter" },
-                    { new Guid("0b6f1c3e-0002-4000-8000-000000000006"), 5, "Offboarding", "HR", 16, "Final payroll settlement" }
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_Checklists_EmployeeId",
                 table: "Checklists",

@@ -5,7 +5,7 @@ using Marten;
 namespace Leave.Api.Features.GetLeaveCalendar;
 
 // What the team calendar needs: who is away (no reasons: private), the holidays and the weekend days.
-public record CalendarLeave(Guid Id, Guid EmployeeId, LeaveType Type, DateOnly StartDate, DateOnly EndDate, LeaveStatus Status, int Days);
+public record CalendarLeave(Guid Id, Guid EmployeeId, string Type, DateOnly StartDate, DateOnly EndDate, LeaveStatus Status, int Days);
 public record CalendarHoliday(DateOnly Date, string Name);
 public record LeaveCalendar(DateOnly From, DateOnly To, IReadOnlyList<DayOfWeek> WeekendDays, IReadOnlyList<CalendarHoliday> Holidays, IReadOnlyList<CalendarLeave> Leaves);
 

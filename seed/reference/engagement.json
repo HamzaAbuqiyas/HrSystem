@@ -1,0 +1,8 @@
+{
+  "lookups": {
+    "AnnouncementCategory": [ "General", "Policy", "Event", "Celebration" ]
+  },
+  "settings": [
+    { "key": "AnonymityThreshold", "value": "3", "description": "Survey results stay hidden until this many people have answered", "min": 2, "max": 50 }
+  ]
+}
