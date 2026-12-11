@@ -14,6 +14,9 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(
     this IServiceCollection services, IConfiguration configuration)
     {
+        // Uploaded files: on the local disk (a Docker volume). Swap for Blob/S3 by registering another IFileStorage.
+        services.AddSingleton<Employees.Application.Documents.IFileStorage, Employees.Infrastructure.Files.LocalFileStorage>();
+
         var connectionString = configuration.GetConnectionString("EmployeesDb");
 
         // Sends the domain events each time SaveChanges runs.

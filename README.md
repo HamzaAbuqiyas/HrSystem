@@ -76,6 +76,7 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 - **Tests** — unit tests (domain + validators) and integration tests with **Testcontainers** (real SQL Server / PostgreSQL), MassTransit test harness and a fake gRPC client.
 - **HR features** — employee profiles (job title, phone, birth date, salary visible only to Admin / the employee themself), recursive **org chart**, leave **balance** per type, leave counted in **working days**, month **team calendar** with holidays, admin-managed public holidays.
 - **Performance reviews** — a new DDD aggregate in Employees (Draft → Submitted → Acknowledged, rules inside the entity), only the direct manager or an admin writes, drafts are invisible to the employee, a domain event becomes an integration event (outbox) and an email.
+- **Employee documents** — upload contracts / IDs / certificates (PDF, PNG, JPG, 5 MB): the real type is checked from the file's first bytes (a renamed .exe is refused), files are stored under random names behind an `IFileStorage` interface (local Docker volume today, Blob/S3 tomorrow), only the admin or the employee themself can see them.
 - **Payroll** — one run per month (`409` on a second try): salary from Employees, unpaid leave days from Leave, social security + income tax rates from configuration, payslip **PDF**, email to every employee.
 - **Reports** — KPI tiles and charts (headcount and payroll by department, leave days per month by type, hires), color-blind-safe palette, hover tooltips, table view.
 - **CI** — GitHub Actions: build, all tests, Angular build, Docker images.
@@ -129,6 +130,10 @@ dotnet test HrSystem.slnx     # needs Docker running (Testcontainers)
 | Employee: leave balance | Employee: profile |
 |---|---|
 | ![Balance](docs/screenshots/12-leave-balance.png) | ![Profile](docs/screenshots/14-profile.png) |
+
+| Employee: performance review | Employee: documents |
+|---|---|
+| ![Review](docs/screenshots/16-review-employee.png) | ![Documents](docs/screenshots/17-documents.png) |
 
 ## 📁 Structure
 

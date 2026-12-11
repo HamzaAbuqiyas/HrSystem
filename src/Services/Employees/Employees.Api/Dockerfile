@@ -33,6 +33,8 @@ COPY --from=build /app/publish .
 
 # The app listens on port 8080 inside the container, and runs as a normal user (not root).
 EXPOSE 8080
+# Folder for uploaded documents (a volume in docker-compose), owned by the non-root user so it can write there.
+RUN mkdir -p /app/files && chown app:app /app/files
 USER app
 
 ENTRYPOINT ["dotnet", "Employees.Api.dll"]

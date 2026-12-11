@@ -102,7 +102,10 @@ services:
       # Inside Docker, the database is reached by its SERVICE NAME (employees-db), not localhost.
       ConnectionStrings__EmployeesDb: "Server=employees-db,1433;Database=EmployeesDb;User Id=sa;Password=${EMPLOYEES_DB_PASSWORD};TrustServerCertificate=True"
       Database__MigrateOnStartup: "true"   # create/update the tables when the API starts
+      FileStorage__RootPath: "/app/files"   # uploaded documents (volume below)
       <<: [*message-broker, *jwt]
+    volumes:
+      - employees-files:/app/files          # uploaded documents survive container rebuilds
     depends_on:
       employees-db:
         condition: service_healthy
@@ -268,6 +271,7 @@ services:
       - "127.0.0.1:8025:8025"   # web inbox (SMTP 1025 stays inside the Docker network)
 
 volumes:
+  employees-files:
   employees-db-data:
   leave-db-data:
   leavepolicy-data:

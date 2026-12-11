@@ -124,6 +124,7 @@ screenshots, "how to run" with one command. Optional: deploy for a live link.
 ## Extra features (after phase 16, 2026-12-11)
 Employee profile + org chart; leave balance, working days, public holidays, team calendar;
 Payroll.Api (monthly runs, payslips, QuestPDF, outbox + email); admin reports with charts.
+Then: real emails (MailKit + Mailpit), refresh tokens (rotation + reuse detection), performance reviews (DDD aggregate), employee documents (file upload + IFileStorage).
 
 ## Future ideas (README only)
 Performance reviews, multi-tenancy (SaaS), Kubernetes.

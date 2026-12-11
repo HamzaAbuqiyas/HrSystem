@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review } from './models';
+import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory } from './models';
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -85,6 +85,27 @@ export class ApiService {
   submitReview(id: string) { return firstValueFrom(this.http.post<void>(`/api/reviews/${id}/submit`, {})); }
   acknowledgeReview(id: string, comment: string) {
     return firstValueFrom(this.http.post<void>(`/api/reviews/${id}/acknowledge`, { comment }));
+  }
+  documents(employeeId: string) {
+    return firstValueFrom(this.http.get<EmployeeDocument[]>(`/api/employees/${employeeId}/documents`));
+  }
+  uploadDocument(employeeId: string, file: File, category: DocumentCategory) {
+    const form = new FormData(); // multipart/form-data: the browser sets the Content-Type + boundary itself
+    form.append("file", file);
+    form.append("category", category);
+    return firstValueFrom(this.http.post<EmployeeDocument>(`/api/employees/${employeeId}/documents`, form));
+  }
+  deleteDocument(d: EmployeeDocument) {
+    return firstValueFrom(this.http.delete<void>(`/api/employees/${d.employeeId}/documents/${d.id}`));
+  }
+  async downloadDocument(d: EmployeeDocument) {
+    const blob = await firstValueFrom(this.http.get(`/api/employees/${d.employeeId}/documents/${d.id}`, { responseType: "blob" }));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = d.fileName;
+    a.click();
+    URL.revokeObjectURL(url);
   }
   myPayslips() {
     return firstValueFrom(this.http.get<Payslip[]>("/api/payroll/payslips/me"));

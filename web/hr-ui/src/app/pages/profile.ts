@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { Department, Employee, EmployeeForm } from '../core/models';
+import { DocumentsComponent } from './documents';
 import { EmployeeFormComponent, toEmployeeForm } from './employee-form';
 
 @Component({
   selector: 'app-profile',
-  imports: [RouterLink, CurrencyPipe, DatePipe, EmployeeFormComponent],
+  imports: [RouterLink, CurrencyPipe, DatePipe, EmployeeFormComponent, DocumentsComponent],
   template: `
     <a routerLink="/employees" class="link">← Employees</a>
     @if (employee(); as e) {
@@ -32,10 +33,14 @@ import { EmployeeFormComponent, toEmployeeForm } from './employee-form';
           <p>Hired on <b>{{ e.hireDate | date: 'longDate' }}</b> ({{ years(e.hireDate) }})</p>
           <p>Manager: @if (e.managerId) { <a [routerLink]="['/employees', e.managerId]">{{ e.managerName }}</a> } @else { — }</p>
           @if (e.monthlySalary !== null) {
-            <p>Monthly salary: <b>{{ e.monthlySalary | currency: 'USD' }}</b> <span class="muted">(private)</span></p>
+            <p>Monthly salary: <b>{{ e.monthlySalary | currency: 'USD' }}</b>&nbsp;<span class="muted">(private)</span></p>
           }
         </section>
       </div>
+
+      @if (auth.isAdmin() || auth.user()?.employeeId === e.id) {
+        <app-documents [employeeId]="e.id" />
+      }
 
       @if (auth.isAdmin() && form(); as f) {
         <section class="card">

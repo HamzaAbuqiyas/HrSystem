@@ -100,3 +100,6 @@ export interface Review {
   strengths: string; improvements: string; goals: string; status: ReviewStatus; employeeComment: string | null;
   createdAtUtc: string; submittedAtUtc: string | null; acknowledgedAtUtc: string | null;
 }
+
+export type DocumentCategory = 'Contract' | 'IdDocument' | 'Certificate' | 'Other';
+export interface EmployeeDocument { id: string; employeeId: string; category: DocumentCategory; fileName: string; contentType: string; sizeBytes: number; uploadedBy: string; uploadedAtUtc: string; }

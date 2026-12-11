@@ -24,6 +24,7 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<Employee> Employees { get; set; } = null!;
     public DbSet<Department> Departments { get; set; } = null!;
     public DbSet<PerformanceReview> PerformanceReviews { get; set; } = null!;
+    public DbSet<EmployeeDocument> EmployeeDocuments { get; set; } = null!;
 
         
 

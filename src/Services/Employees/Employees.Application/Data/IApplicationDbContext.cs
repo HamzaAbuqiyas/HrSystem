@@ -11,5 +11,7 @@ public interface IApplicationDbContext
 
     DbSet<PerformanceReview> PerformanceReviews { get; }
 
+    DbSet<EmployeeDocument> EmployeeDocuments { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

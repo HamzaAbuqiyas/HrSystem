@@ -26,6 +26,7 @@ public class EmployeesApiFactory : WebApplicationFactory<Program>, IAsyncLifetim
 
         builder.UseSetting("ConnectionStrings:EmployeesDb", connectionString);
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("FileStorage:RootPath", Path.Combine(Path.GetTempPath(), "hrsystem-test-files", Guid.NewGuid().ToString("N")));
         builder.UseSetting("Jwt:Issuer", TestJwt.Issuer);
         builder.UseSetting("Jwt:Audience", TestJwt.Audience);
         builder.UseSetting("Jwt:Key", TestJwt.Key);

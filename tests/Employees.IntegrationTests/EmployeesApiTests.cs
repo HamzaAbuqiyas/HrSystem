@@ -239,3 +239,74 @@ public class PerformanceReviewTests(EmployeesApiFactory factory) : IClassFixture
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
     }
 }
+
+public class EmployeeDocumentTests(EmployeesApiFactory factory) : IClassFixture<EmployeesApiFactory>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private record Document(Guid Id, string FileName, string ContentType, long SizeBytes);
+
+    private HttpClient ClientAs(string role, Guid? employeeId = null)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestJwt.Create(role, employeeId));
+        return client;
+    }
+
+    private async Task<EmployeeDto> HireAsync()
+    {
+        var admin = ClientAs("Admin");
+        var department = (await (await admin.PostAsJsonAsync("/api/departments", new { name = $"Doc {Guid.NewGuid():N}"[..20] }, Ct))
+            .Content.ReadFromJsonAsync<DepartmentDto>(Ct))!;
+        return (await (await admin.PostAsJsonAsync("/api/employees", new
+        {
+            firstName = "Doc", lastName = "Owner", email = $"doc.{Guid.NewGuid():N}@hrsystem.com", hireDate = "2025-01-15",
+            departmentId = department.Id, jobTitle = "Dev", monthlySalary = 1000m
+        }, Ct)).Content.ReadFromJsonAsync<EmployeeDto>(Ct))!;
+    }
+
+    private static MultipartFormDataContent Form(byte[] bytes, string fileName, string category = "Contract") => new()
+    {
+        { new ByteArrayContent(bytes), "file", fileName },
+        { new StringContent(category), "category" }
+    };
+
+    [Fact]
+    public async Task Upload_RealPdf_ThenDownloadTheSameBytes()
+    {
+        var owner = await HireAsync();
+        var me = ClientAs("Employee", owner.Id);
+        var pdf = "%PDF-1.7\n% test document\n"u8.ToArray();
+
+        var upload = await me.PostAsync($"/api/employees/{owner.Id}/documents", Form(pdf, "../../contract.pdf"), Ct);
+
+        Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
+        var doc = (await upload.Content.ReadFromJsonAsync<Document>(Ct))!;
+        Assert.Equal("contract.pdf", doc.FileName); // the "../../" trick is removed
+        Assert.Equal(pdf, await me.GetByteArrayAsync($"/api/employees/{owner.Id}/documents/{doc.Id}", Ct));
+    }
+
+    [Fact]
+    public async Task Upload_ExeRenamedToPdf_Returns400()
+    {
+        var owner = await HireAsync();
+        var exe = new byte[] { 0x4D, 0x5A, 0x90, 0x00, 0x03 }; // "MZ" = a Windows program
+
+        var upload = await ClientAs("Employee", owner.Id).PostAsync($"/api/employees/{owner.Id}/documents", Form(exe, "cv.pdf"), Ct);
+
+        Assert.Equal(HttpStatusCode.BadRequest, upload.StatusCode);
+    }
+
+    [Fact]
+    public async Task OtherEmployee_CannotListOrUpload_AndOnlyAdminDeletes()
+    {
+        var owner = await HireAsync();
+        var stranger = ClientAs("Employee", Guid.NewGuid());
+        var doc = (await (await ClientAs("Employee", owner.Id).PostAsync($"/api/employees/{owner.Id}/documents",
+            Form("%PDF-1.4"u8.ToArray(), "id.pdf", "IdDocument"), Ct)).Content.ReadFromJsonAsync<Document>(Ct))!;
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync($"/api/employees/{owner.Id}/documents", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.GetAsync($"/api/employees/{owner.Id}/documents/{doc.Id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await ClientAs("Employee", owner.Id).DeleteAsync($"/api/employees/{owner.Id}/documents/{doc.Id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await ClientAs("Admin").DeleteAsync($"/api/employees/{owner.Id}/documents/{doc.Id}", Ct)).StatusCode);
+    }
+}
