@@ -17,8 +17,8 @@ public class LeaveRequest
 
     public LeaveStatus Status { get; set; } = LeaveStatus.Pending;
 
-    // Number of calendar days, both ends included (10th -> 14th = 5 days).
-    public int Days => EndDate.DayNumber - StartDate.DayNumber + 1;
+    // WORKING days taken (weekends and public holidays don't count). Calculated once, when the leave is requested.
+    public int Days { get; set; }
 
 
 }

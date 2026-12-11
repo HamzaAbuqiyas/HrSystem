@@ -73,3 +73,9 @@ export interface AttendanceRecord {
   isCheckedOut: boolean;
   hoursWorked: number | null;
 }
+
+export interface LeaveBalance { leaveType: LeaveType; entitled: number; used: number; pending: number; remaining: number; }
+
+export interface CalendarLeave { id: string; employeeId: string; type: LeaveType; startDate: string; endDate: string; status: LeaveStatus; days: number; }
+export interface Holiday { date: string; name: string; }
+export interface LeaveCalendar { from: string; to: string; weekendDays: string[]; holidays: Holiday[]; leaves: CalendarLeave[]; }

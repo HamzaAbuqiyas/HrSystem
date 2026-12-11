@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { Employee, Leave, LeaveType } from '../core/models';
+import { Employee, Leave, LeaveBalance, LeaveType } from "../core/models";
 
 @Component({
   selector: 'app-leaves',
@@ -13,6 +13,19 @@ import { Employee, Leave, LeaveType } from '../core/models';
     @if (!employeeId && !auth.isManagerOrAdmin()) {
       <p class="muted">Your login is not linked to an employee record.</p>
     } @else {
+      <div class="balances">
+        @for (b of balances(); track b.leaveType) {
+          <div class="card balance">
+            <span class="muted">{{ b.leaveType }} {{ year }}</span>
+            <span class="big">{{ b.remaining }}</span>
+            <span class="muted">of {{ b.entitled }} days left</span>
+            <div class="bar"><div class="used" [style.width.%]="pct(b.used, b.entitled)"></div><div class="pending" [style.width.%]="pct(b.pending, b.entitled)"></div></div>
+            <small class="muted">{{ b.used }} taken · {{ b.pending }} pending</small>
+          </div>
+        }
+      </div>
+      <p class="muted small-note">Only working days count: weekends and public holidays are free.</p>
+
       <form class="card narrow" (ngSubmit)="request()">
         <h3>Request a leave</h3>
         @if (auth.isManagerOrAdmin()) {
@@ -65,6 +78,8 @@ export class LeavesPage implements OnInit {
 
   readonly employees = signal<Employee[]>([]);
   readonly leaves = signal<Leave[]>([]);
+  readonly balances = signal<LeaveBalance[]>([]);
+  readonly year = new Date().getFullYear();
   readonly error = signal('');
   readonly message = signal('');
 
@@ -84,8 +99,12 @@ export class LeavesPage implements OnInit {
   }
 
   async loadHistory() {
-    if (this.employeeId) this.leaves.set(await this.api.leaves(this.employeeId));
+    if (!this.employeeId) return;
+    this.leaves.set(await this.api.leaves(this.employeeId));
+    this.balances.set(await this.api.leaveBalance(this.employeeId, this.year));
   }
+
+  pct(part: number, total: number) { return total ? Math.min(100, (part / total) * 100) : 0; }
 
   async request() {
     await this.run(async () => {

@@ -4,7 +4,8 @@ public enum CancelLeaveOutcome
 {
     Cancelled,
     NotFound,
-    NotPending
+    NotPending,
+    Forbidden
 }
 
 public record CancelLeaveResult(CancelLeaveOutcome Outcome);

@@ -8,6 +8,7 @@ export const routes: Routes = [
   { path: 'employees', canActivate: [authGuard], loadComponent: () => import('./pages/employees').then(m => m.EmployeesPage) },
   { path: 'employees/:id', canActivate: [authGuard], loadComponent: () => import('./pages/profile').then(m => m.ProfilePage) },
   { path: 'org-chart', canActivate: [authGuard], loadComponent: () => import('./pages/org-chart').then(m => m.OrgChartPage) },
+  { path: 'calendar', canActivate: [authGuard], loadComponent: () => import('./pages/calendar').then(m => m.CalendarPage) },
   { path: 'leaves', canActivate: [authGuard], loadComponent: () => import('./pages/leaves').then(m => m.LeavesPage) },
   { path: 'approvals', canActivate: [authGuard, managerGuard], loadComponent: () => import('./pages/approvals').then(m => m.ApprovalsPage) },
   { path: '**', redirectTo: '' },

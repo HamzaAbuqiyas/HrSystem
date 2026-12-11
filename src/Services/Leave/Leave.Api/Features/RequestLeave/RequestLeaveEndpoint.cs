@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using BuildingBlocks.Auth;
+using Leave.Api.Common;
 using Carter;
 
 namespace Leave.Api.Features.RequestLeave;
@@ -13,8 +13,7 @@ public class RequestLeaveEndpoint : ICarterModule
         {
             // A normal employee can only ask leave for THEMSELF (the employee_id inside their token).
             // Managers and admins can ask for anyone.
-            var isManagerOrAdmin = user.IsInRole(Roles.Manager) || user.IsInRole(Roles.Admin);
-            if (!isManagerOrAdmin && user.FindFirstValue(HrClaims.EmployeeId) != form.EmployeeId.ToString())
+            if (!user.CanActFor(form.EmployeeId))
             {
                 return Results.Forbid();
             }
@@ -31,7 +30,7 @@ public class RequestLeaveEndpoint : ICarterModule
                 return Results.Conflict("This employee already has a pending or approved leave on these dates.");
             }
 
-            if (answer.Outcome == RequestLeaveOutcome.NotEnoughDays)
+            if (answer.Outcome is RequestLeaveOutcome.NotEnoughDays or RequestLeaveOutcome.NoWorkingDays)
             {
                 return Results.BadRequest(answer.Message);
             }

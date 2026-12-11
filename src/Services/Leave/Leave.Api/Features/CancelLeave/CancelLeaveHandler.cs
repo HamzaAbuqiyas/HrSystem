@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Leave.Api.Common;
 using Leave.Api.Domain;
 using Marten;
 
@@ -12,7 +14,7 @@ public class CancelLeaveHandler
         _session = session;
     }
 
-    public async Task<CancelLeaveResult> HandleAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<CancelLeaveResult> HandleAsync(Guid id, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var leave = await _session.Query<LeaveRequest>().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 
@@ -21,7 +23,12 @@ public class CancelLeaveHandler
             return new CancelLeaveResult(CancelLeaveOutcome.NotFound);
         }
 
-    
+        // Only the owner (or a manager / admin) can cancel it.
+        if (!user.CanActFor(leave.EmployeeId))
+        {
+            return new CancelLeaveResult(CancelLeaveOutcome.Forbidden);
+        }
+
         if (leave.Status != LeaveStatus.Pending)
         {
             return new CancelLeaveResult(CancelLeaveOutcome.NotPending);

@@ -1,21 +1,20 @@
+using System.Security.Claims;
 using Carter;
+using Leave.Api.Common;
 
 namespace Leave.Api.Features.GetLeaveHistory;
 
 public class GetLeaveHistoryEndpoint : ICarterModule
 {
-
-
-
-        public void AddRoutes(IEndpointRouteBuilder app)
+    public void AddRoutes(IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/leaves", async(Guid employeeId, GetLeaveHistoryHandler handler, CancellationToken cancellationToken) => { 
-        
-        var result=await handler.HandleAsync(employeeId, cancellationToken);
+        // GET /api/leaves?employeeId=...   (your own, or anyone's if you are a manager / admin)
+        app.MapGet("/api/leaves", async (Guid employeeId, ClaimsPrincipal user, GetLeaveHistoryHandler handler, CancellationToken cancellationToken) =>
+        {
+            if (!user.CanActFor(employeeId))
+                return Results.Forbid();
 
-            return Results.Ok(result);
-        }); 
-        
+            return Results.Ok(await handler.HandleAsync(employeeId, cancellationToken));
+        });
     }
 }
-

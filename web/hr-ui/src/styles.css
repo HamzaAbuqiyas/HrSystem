@@ -43,3 +43,31 @@ a.link:hover, td a:hover { text-decoration: underline; }
 .org-box span { font-size: .85rem; color: #334155; }
 .org-box small { color: #64748b; }
 .org-children { display: flex; gap: 1rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 2px solid #cbd5e1; }
+.balances { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.balance { gap: .2rem; }
+.bar { display: flex; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; margin: .3rem 0; }
+.bar .used { background: #2563eb; }
+.bar .pending { background: #facc15; }
+.small-note { font-size: .85rem; margin: 0 0 1rem; }
+button.secondary { background: #e2e8f0; color: #0f172a; }
+.month-nav { display: flex; gap: .5rem; align-items: center; }
+.month-nav b { min-width: 140px; text-align: center; }
+.legend { display: flex; gap: .4rem; align-items: center; font-size: .8rem; color: #475569; flex-wrap: wrap; }
+.legend .chip { width: 14px; height: 10px; padding: 0; display: inline-block; }
+.legend .sq { width: 14px; height: 10px; display: inline-block; border-radius: 2px; }
+.sq.holiday { background: #fde68a; } .sq.weekend { background: #e2e8f0; }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: #cbd5e1; border-radius: 10px; overflow: hidden; margin-bottom: 1rem; }
+.calendar .head { background: #f8fafc; padding: .4rem; text-align: center; font-size: .8rem; font-weight: 600; color: #475569; }
+.calendar .cell { background: #fff; min-height: 92px; padding: .3rem; display: flex; flex-direction: column; gap: 2px; }
+.calendar .cell.weekend { background: #f1f5f9; }
+.calendar .cell.holiday { background: #fef3c7; }
+.calendar .cell.out { opacity: .45; }
+.calendar .cell.today .num { background: #2563eb; color: #fff; border-radius: 50%; width: 22px; text-align: center; }
+.calendar .num { font-size: .8rem; font-weight: 600; }
+.holiday-name { font-size: .7rem; color: #92400e; }
+.chip { font-size: .7rem; padding: 1px 5px; border-radius: 4px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.annual { background: #2563eb; } .chip.sick { background: #dc2626; } .chip.unpaid { background: #7c3aed; }
+.chip.pending, .chip.pending-demo { opacity: .55; outline: 1px dashed #0f172a; }
+.chip.pending-demo { background: #94a3b8; }
+ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .4rem; }
+ul.plain li { display: flex; justify-content: space-between; align-items: center; }

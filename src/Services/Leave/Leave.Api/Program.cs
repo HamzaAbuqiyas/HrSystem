@@ -7,6 +7,9 @@ using Leave.Api.Features.ApproveLeave;
 using Leave.Api.Features.CancelLeave;
 using Leave.Api.Features.GetLeaveById;
 using Leave.Api.Features.GetLeaveHistory;
+using Leave.Api.Features.GetLeaveBalance;
+using Leave.Api.Features.GetLeaveCalendar;
+using Leave.Api.Common;
 using Leave.Api.Features.RejectLeave;
 using Leave.Api.Features.RequestLeave;
 using Marten;
@@ -36,6 +39,12 @@ builder.Services.AddScoped<GetLeaveByIdHandler>();
 builder.Services.AddScoped<ApproveLeaveHandler>();
 builder.Services.AddScoped<RejectLeaveHandler>();
 builder.Services.AddScoped<CancelLeaveHandler>();
+builder.Services.AddScoped<GetLeaveBalanceHandler>();
+builder.Services.AddScoped<GetLeaveCalendarHandler>();
+
+// Working days (weekends + public holidays from LeavePolicy), cached in memory.
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<WorkCalendarService>();
 
 // gRPC client for the LeavePolicy service (generated from leavepolicy.proto).
 // The factory manages the connection, like AddHttpClient does for REST.

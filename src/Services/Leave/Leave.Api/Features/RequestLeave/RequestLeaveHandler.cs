@@ -1,4 +1,5 @@
 using BuildingBlocks.Messaging.Events;
+using Leave.Api.Common;
 using Grpc.Core;
 using Leave.Api.Domain;
 using LeavePolicy.Grpc;
@@ -14,9 +15,11 @@ public class RequestLeaveHandler
     private readonly IDocumentSession _session;
     private readonly LeavePolicyProtoService.LeavePolicyProtoServiceClient _leavePolicy;
     private readonly IPublishEndpoint _publishEndpoint;
+    private readonly WorkCalendarService _workCalendar;
 
-    public RequestLeaveHandler(IDocumentSession session, LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy, IPublishEndpoint publishEndpoint)
+    public RequestLeaveHandler(IDocumentSession session, LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy, IPublishEndpoint publishEndpoint, WorkCalendarService workCalendar)
     {
+        _workCalendar = workCalendar;
         _session = session;
         _leavePolicy = leavePolicy;
         _publishEndpoint = publishEndpoint;
@@ -78,11 +81,15 @@ public class RequestLeaveHandler
         // gRPC call to the LeavePolicy service: "how many days per year for this type?"
         // It looks like a normal method call, but it travels over the network (HTTP/2 + Protobuf).
         EntitlementModel entitlement;
+        int requestedDays;
         try
         {
             entitlement = await _leavePolicy.GetEntitlementAsync(
                 new GetEntitlementRequest { LeaveType = request.Type.ToString() },
                 cancellationToken: cancellationToken);
+
+            // Only WORKING days count (no weekends, no public holidays). Also asks LeavePolicy (the calendar).
+            requestedDays = await _workCalendar.CountWorkingDaysAsync(request.StartDate, request.EndDate, cancellationToken);
         }
         catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded or StatusCode.Internal)
         {
@@ -91,7 +98,12 @@ public class RequestLeaveHandler
                 Message: "The leave policy service is unavailable. Please try again in a moment.");
         }
 
-        var requestedDays = request.EndDate.DayNumber - request.StartDate.DayNumber + 1;
+        if (requestedDays == 0)
+        {
+            return new RequestLeaveResult(RequestLeaveOutcome.NoWorkingDays,
+                Message: "These dates are only weekends or public holidays: nothing to request.");
+        }
+
         var usedDays = await UsedDaysAsync(request, cancellationToken);
         var remainingDays = entitlement.DaysPerYear - usedDays;
 
@@ -109,7 +121,8 @@ public class RequestLeaveHandler
             Type = request.Type,
             Reason = request.Reason.Trim(),
             StartDate = request.StartDate,
-            EndDate = request.EndDate
+            EndDate = request.EndDate,
+            Days = requestedDays
         };
 
         leave.Status = LeaveStatus.Pending;

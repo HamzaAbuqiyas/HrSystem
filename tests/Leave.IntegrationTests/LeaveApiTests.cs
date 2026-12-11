@@ -37,8 +37,8 @@ public class LeaveApiTests(LeaveApiFactory factory) : IClassFixture<LeaveApiFact
     {
         var me = Guid.NewGuid();
 
-        // 11 days, the (fake) policy gives 10.
-        var response = await ClientAs("Employee", me).PostAsJsonAsync("/api/leaves", LeaveBody(me, "2027-02-01", "2027-02-11"), Ct);
+        // 2027-02-01 (Mon) -> 02-17: 13 working days (Fri+Sat don't count). The (fake) policy gives 10.
+        var response = await ClientAs("Employee", me).PostAsJsonAsync("/api/leaves", LeaveBody(me, "2027-02-01", "2027-02-17"), Ct);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("Not enough", await response.Content.ReadAsStringAsync(Ct));
@@ -85,5 +85,97 @@ public class LeaveApiTests(LeaveApiFactory factory) : IClassFixture<LeaveApiFact
         Assert.Equal(HttpStatusCode.NoContent, approve.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode); // already decided
         Assert.True(await factory.Harness.Published.Any<LeaveApprovedIntegrationEvent>(m => m.Context.Message.LeaveId == leave.Id, Ct));
+    }
+}
+
+public class LeaveCalendarAndBalanceTests(LeaveApiFactory factory) : IClassFixture<LeaveApiFactory>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private record CreatedLeave(Guid Id, int Days);
+    private record Balance(string LeaveType, int Entitled, int Used, int Pending, int Remaining);
+
+    private HttpClient ClientAs(string role, Guid? employeeId = null)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestJwt.Create(role, employeeId));
+        return client;
+    }
+
+    private static object Body(Guid employeeId, string start, string end, string type = "Annual") =>
+        new { employeeId, type, reason = "Test", startDate = start, endDate = end };
+
+    [Fact]
+    public async Task Leave_CountsOnlyWorkingDays()
+    {
+        var me = Guid.NewGuid();
+
+        // 2027-05-24 (Mon) -> 05-30 (Sun): 7 days - Fri 28 - Sat 29 - holiday Tue 25 = 4 working days.
+        var response = await ClientAs("Employee", me).PostAsJsonAsync("/api/leaves", Body(me, "2027-05-24", "2027-05-30"), Ct);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(4, (await response.Content.ReadFromJsonAsync<CreatedLeave>(Ct))!.Days);
+    }
+
+    [Fact]
+    public async Task Leave_OnlyOnTheWeekend_Returns400()
+    {
+        var me = Guid.NewGuid();
+
+        var response = await ClientAs("Employee", me).PostAsJsonAsync("/api/leaves", Body(me, "2027-06-04", "2027-06-05"), Ct); // Fri + Sat
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Balance_SubtractsApprovedAndPendingDays()
+    {
+        var me = Guid.NewGuid();
+        var employee = ClientAs("Employee", me);
+        var first = (await (await employee.PostAsJsonAsync("/api/leaves", Body(me, "2027-08-02", "2027-08-04"), Ct))
+            .Content.ReadFromJsonAsync<CreatedLeave>(Ct))!; // Mon-Wed = 3
+        await employee.PostAsJsonAsync("/api/leaves", Body(me, "2027-09-06", "2027-09-07"), Ct); // Mon-Tue = 2, stays pending
+        await ClientAs("Manager").PostAsync($"/api/leaves/{first.Id}/approve", null, Ct);
+
+        var balances = await employee.GetFromJsonAsync<List<Balance>>($"/api/leaves/balance?employeeId={me}&year=2027", Ct);
+
+        var annual = Assert.Single(balances!, b => b.LeaveType == "Annual");
+        Assert.Equal(new Balance("Annual", 10, 3, 2, 5), annual);
+    }
+
+    [Fact]
+    public async Task History_AndBalance_OfSomeoneElse_AsEmployee_Return403()
+    {
+        var employee = ClientAs("Employee", Guid.NewGuid());
+        var someoneElse = Guid.NewGuid();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync($"/api/leaves?employeeId={someoneElse}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync($"/api/leaves/balance?employeeId={someoneElse}", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cancel_SomeoneElsesLeave_Returns403()
+    {
+        var owner = Guid.NewGuid();
+        var leave = (await (await ClientAs("Employee", owner).PostAsJsonAsync("/api/leaves", Body(owner, "2027-10-04", "2027-10-04"), Ct))
+            .Content.ReadFromJsonAsync<CreatedLeave>(Ct))!;
+
+        var response = await ClientAs("Employee", Guid.NewGuid()).PostAsync($"/api/leaves/{leave.Id}/cancel", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Calendar_ShowsLeavesHolidaysAndWeekend()
+    {
+        var me = Guid.NewGuid();
+        await ClientAs("Employee", me).PostAsJsonAsync("/api/leaves", Body(me, "2027-05-17", "2027-05-18"), Ct);
+
+        var json = await ClientAs("Employee", Guid.NewGuid()).GetStringAsync("/api/leaves/calendar?from=2027-05-01&to=2027-05-31", Ct);
+
+        Assert.Contains(me.ToString(), json);
+        Assert.Contains("Independence Day", json);
+        Assert.Contains("Friday", json);
+        Assert.DoesNotContain("\"reason\"", json); // reasons are private
     }
 }

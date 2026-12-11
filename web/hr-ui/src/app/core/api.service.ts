@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Leave, LeaveType, OrgChartNode } from './models';
+import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, OrgChartNode } from './models';
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -44,6 +44,21 @@ export class ApiService {
   approveLeave(id: string) { return firstValueFrom(this.http.post<void>(`/api/leaves/${id}/approve`, {})); }
   rejectLeave(id: string) { return firstValueFrom(this.http.post<void>(`/api/leaves/${id}/reject`, {})); }
   cancelLeave(id: string) { return firstValueFrom(this.http.post<void>(`/api/leaves/${id}/cancel`, {})); }
+  leaveBalance(employeeId: string, year: number) {
+    return firstValueFrom(this.http.get<LeaveBalance[]>(`/api/leaves/balance?employeeId=${employeeId}&year=${year}`));
+  }
+  leaveCalendar(from: string, to: string) {
+    return firstValueFrom(this.http.get<LeaveCalendar>(`/api/leaves/calendar?from=${from}&to=${to}`));
+  }
+  holidays(year: number) {
+    return firstValueFrom(this.http.get<Holiday[]>(`/api/leaves/holidays?year=${year}`));
+  }
+  addHoliday(date: string, name: string) {
+    return firstValueFrom(this.http.post<Holiday>("/api/leaves/holidays", { date, name }));
+  }
+  removeHoliday(date: string) {
+    return firstValueFrom(this.http.delete<void>(`/api/leaves/holidays/${date}`));
+  }
 
   // Attendance service
   checkIn(employeeId: string) {

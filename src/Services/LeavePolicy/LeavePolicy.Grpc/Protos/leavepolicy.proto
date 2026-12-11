@@ -9,14 +9,23 @@ package leavepolicy;
 service LeavePolicyProtoService {
   // "How many days per year does this leave type give?"
   rpc GetEntitlement (GetEntitlementRequest) returns (EntitlementModel);
+  // All leave types at once (for the balance page).
+  rpc GetEntitlements (GetEntitlementsRequest) returns (EntitlementList);
   // Admin changes the number of days.
   rpc UpdateEntitlement (UpdateEntitlementRequest) returns (EntitlementModel);
+
+  // Working calendar: weekend days + public holidays of a year.
+  rpc GetWorkCalendar (GetWorkCalendarRequest) returns (WorkCalendar);
+  rpc AddPublicHoliday (AddPublicHolidayRequest) returns (PublicHolidayModel);
+  rpc RemovePublicHoliday (RemovePublicHolidayRequest) returns (PublicHolidayModel);
 }
 
 // The numbers (= 1, = 2) are the field IDs on the wire. Never change them once used.
 message GetEntitlementRequest {
   string leave_type = 1;   // "Annual", "Sick", "Unpaid"
 }
+
+message GetEntitlementsRequest {}
 
 message UpdateEntitlementRequest {
   string leave_type = 1;
@@ -26,4 +35,32 @@ message UpdateEntitlementRequest {
 message EntitlementModel {
   string leave_type = 1;
   int32 days_per_year = 2;
+}
+
+message EntitlementList {
+  repeated EntitlementModel entitlements = 1;   // "repeated" = a list
+}
+
+message GetWorkCalendarRequest {
+  int32 year = 1;
+}
+
+message PublicHolidayModel {
+  string date = 1;   // "2027-05-25" (Protobuf has no date type: ISO text)
+  string name = 2;
+}
+
+message WorkCalendar {
+  int32 year = 1;
+  repeated int32 weekend_days = 2;            // .NET DayOfWeek numbers: 5 = Friday, 6 = Saturday
+  repeated PublicHolidayModel holidays = 3;
+}
+
+message AddPublicHolidayRequest {
+  string date = 1;
+  string name = 2;
+}
+
+message RemovePublicHolidayRequest {
+  string date = 1;
 }
