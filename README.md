@@ -2,11 +2,12 @@
 
 [![CI](https://github.com/HamzaAbuqiyas/HrSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/HamzaAbuqiyas/HrSystem/actions/workflows/ci.yml)
 
-An HR system split into **12 independent .NET services** behind an API gateway, with an Angular front end.
+An HR system split into **15 independent .NET services** behind an API gateway, with an Angular front end.
 Employee profiles and an org chart, leave requests with manager approval, leave balances counted in working days
 (weekends + public holidays), a team calendar, attendance (check-in / check-out), **monthly payroll with PDF payslips**,
 admin reports with charts, **recruitment** (public careers page + hiring pipeline), **expense claims** paid back through payroll,
-**equipment tracking**, an **audit log** of every business event, in-app notifications and emails, login with roles. Everything runs with **one command** in Docker.
+**equipment tracking**, **onboarding / offboarding checklists**, **goals (OKRs)**, **training and certificates**, **announcements and anonymous pulse surveys**,
+an **audit log** of every business event, in-app notifications and emails, login with roles. Everything runs with **one command** in Docker.
 
 It was built **one phase at a time** (see [`docs/ROADMAP.md`](docs/ROADMAP.md)), so each pattern is used where it makes sense
 rather than everywhere.
@@ -30,6 +31,9 @@ flowchart LR
     GW --> EXP["Expenses.Api"]
     GW --> AST["Assets.Api"]
     GW --> AUD["Audit.Api"]
+    GW --> ONB["Onboarding.Api"]
+    GW --> DEV["Development.Api<br/>goals · training"]
+    GW --> ENG["Engagement.Api<br/>news · surveys"]
 
     LV -->|gRPC| LP["LeavePolicy.Grpc"]
     PAY -->|"Refit (salaries)"| EMP
@@ -43,6 +47,9 @@ flowchart LR
     REC -. "CandidateApplied (Outbox)" .-> MQ
     EXP -. "ExpenseClaimDecided (Outbox)" .-> MQ
     MQ -. "EmployeeDeactivated" .-> AST
+    MQ -. "EmployeeCreated / Deactivated" .-> ONB
+    MQ -. "EmployeeCreated" .-> DEV
+    DEV -. "TrainingAssigned" .-> MQ
     MQ -. "every event" .-> AUD
     MQ -. "ExpensesReimbursed" .-> EXP
     MQ -.-> NOT["Notifications.Worker"]
@@ -54,7 +61,7 @@ flowchart LR
     LV --- PG1[(PostgreSQL<br/>Marten documents)]
     ATT --- PG2[(PostgreSQL<br/>attendancedb)]
     PAY --- PG3[(PostgreSQL<br/>payrolldb)]
-    REC & EXP & AST & AUD --- PG4[(PostgreSQL<br/>one database each)]
+    REC & EXP & AST & AUD & ONB & DEV & ENG --- PG4[(PostgreSQL<br/>one database each)]
     ATT --- RD[(Redis cache)]
     NOT --- RD
     LP --- SL[(SQLite)]
@@ -73,6 +80,9 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 | **Expenses.Api** | Minimal APIs, claim life cycle Submitted → Approved/Rejected → Paid | PostgreSQL (EF Core) | read by Payroll; consumes `ExpensesReimbursed` (idempotent bulk update) |
 | **Assets.Api** | Minimal APIs, assignment history (never overwritten) | PostgreSQL (EF Core) | consumes `EmployeeDeactivated` → returns the equipment automatically |
 | **Audit.Api** | one **generic consumer** registered for every integration event type (reflection), one queue | PostgreSQL (`jsonb` payloads) | consumes everything; serves the audit log + the notification bell |
+| **Onboarding.Api** | Minimal APIs, templates copied into per-person checklists | PostgreSQL (EF Core) | consumes `EmployeeCreated` / `EmployeeDeactivated` (idempotent by event id), publishes `ChecklistCompleted` |
+| **Development.Api** | Minimal APIs: OKR goals (progress computed, never stored) + training with certificate expiry | PostgreSQL (EF Core) | consumes `EmployeeCreated` (assigns mandatory courses), publishes `TrainingAssigned` |
+| **Engagement.Api** | Minimal APIs: announcements + anonymous pulse surveys (eNPS) | PostgreSQL (EF Core) | publishes `AnnouncementPublished` |
 | **Identity.Api** | ASP.NET Core Identity, issues JWTs with roles | SQL Server (EF Core) | — |
 | **Notifications.Worker** | background worker, no HTTP endpoints, real emails with **MailKit** (Mailpit in Docker) | Redis (idempotency) | consumes RabbitMQ events, calls Employees with **Refit** |
 | **YarpApiGateway** | reverse proxy: routes, auth, rate limiting | — | the only public API entry |
@@ -100,6 +110,11 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 - **Expenses** — employees claim back money spent for work (90-day window, 10,000 max), a manager approves (never their own claim), the next payroll run pays approved claims **on top of net pay, untaxed**, then publishes `ExpensesReimbursed` and Expenses marks them Paid: a small saga across two services through events.
 - **Assets** — equipment register with tags (LAP-0001), assign / return / repair / retire, full history. When Employees publishes `EmployeeDeactivated`, Assets returns the person's equipment by itself: nobody has to remember.
 - **Audit log + notifications** — Audit.Api subscribes to **every** integration event with one generic `AuditConsumer<T>` (new events are audited with no code change), stores them append-only with a `jsonb` payload, deduplicated by event Id. Admins get a filterable timeline; every employee gets a **notification bell** with the events about them.
+- **Onboarding / offboarding** — when Employees announces a hire or a departure, a checklist appears by itself (HR, IT, manager and employee tasks with due dates relative to the start date). HR edits the templates; employees tick their own tasks; a completed checklist publishes an event.
+- **Goals (OKRs)** — an objective measured by 1-5 key results; progress works in both directions ("load time 3000 → 800 ms" counts going down) and is computed, never stored.
+- **Training** — a course catalog, self-enrollment, manager assignment (email + bell), certificates that **expire** (states: To do, Overdue, Completed, Expires soon, Expired), a **compliance matrix** of mandatory courses per employee; every new hire gets the mandatory courses automatically.
+- **Announcements + pulse surveys** — company news on the dashboard; eNPS / rating surveys that are **anonymous by design** (who answered and what was answered are two unlinked tables, no timestamps, results hidden under 3 answers).
+- **Messaging fix worth knowing** — queues are named per service (`notifications-employee-created`, `onboarding-employee-created`): with one shared queue, two services became *competing consumers* and each event reached only one of them.
 - **CI** — GitHub Actions: build, all tests, Angular build, Docker images.
 
 ## 🚀 Run it (one command)
@@ -165,6 +180,18 @@ dotnet test HrSystem.slnx     # needs Docker running (Testcontainers)
 |---|---|
 | ![Expenses](docs/screenshots/20-expenses.png) | ![Assets](docs/screenshots/21-assets.png) |
 
+| Employee: goals (OKRs) | Employee: training |
+|---|---|
+| ![Goals](docs/screenshots/24-goals.png) | ![Training](docs/screenshots/25-training.png) |
+
+| Admin: training compliance | Admin: onboarding / offboarding |
+|---|---|
+| ![Compliance](docs/screenshots/26-compliance.png) | ![Onboarding](docs/screenshots/27-onboarding.png) |
+
+| Pulse survey (anonymous) | Announcements |
+|---|---|
+| ![Surveys](docs/screenshots/28-surveys.png) | ![Announcements](docs/screenshots/29-announcements.png) |
+
 | Admin: audit log | Notification bell |
 |---|---|
 | ![Audit](docs/screenshots/22-audit.png) | ![Notifications](docs/screenshots/23-notifications.png) |
@@ -186,6 +213,9 @@ src/
     Expenses/    Expenses.Api
     Assets/      Assets.Api
     Audit/       Audit.Api
+    Onboarding/  Onboarding.Api
+    Development/ Development.Api
+    Engagement/  Engagement.Api
     Identity/    Identity.Api
     Notifications/ Notifications.Worker
   ApiGateways/YarpApiGateway
@@ -201,7 +231,7 @@ ASP.NET Core Identity · JWT · YARP · OpenTelemetry · .NET Aspire dashboard �
 Angular 22 · nginx · Docker · docker compose · GitHub Actions
 
 ## 🔮 Future ideas
-Multi-tenancy (SaaS) · Kubernetes.
+Benefits enrollment · shift scheduling + overtime · HR helpdesk tickets · e-signatures · succession planning · multi-tenancy (SaaS) · Kubernetes.
 
 ---
 

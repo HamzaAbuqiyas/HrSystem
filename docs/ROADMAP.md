@@ -128,6 +128,8 @@ Then: real emails (MailKit + Mailpit), refresh tokens (rotation + reuse detectio
 Then (2026-12-11): UI redesign (sidebar shell, icons, design tokens); 4 new services: Recruitment.Api (careers page + pipeline, hire -> Employees API),
 Expenses.Api (claims -> manager approval -> paid by Payroll, ExpensesReimbursed event), Assets.Api (equipment, auto-return on EmployeeDeactivated),
 Audit.Api (generic consumer for every integration event, audit log + notification bell).
+Then: Onboarding.Api (checklists from EmployeeCreated/Deactivated), Development.Api (OKR goals + training/certificates, mandatory courses
+for new hires), Engagement.Api (announcements + anonymous eNPS surveys). Fix: RabbitMQ queues prefixed per service (were competing consumers).
 
 ## Future ideas (README only)
 Performance reviews, multi-tenancy (SaaS), Kubernetes.

@@ -43,7 +43,7 @@ import { AuditItem } from '../core/models';
 })
 export class AuditPage implements OnInit {
   private readonly api = inject(ApiService);
-  readonly sources = ['Employees', 'Leave', 'Payroll', 'Expenses', 'Recruitment'];
+  readonly sources = ['Employees', 'Leave', 'Payroll', 'Expenses', 'Recruitment', 'Onboarding', 'Development', 'Engagement'];
   readonly pageSize = 50;
   readonly items = signal<AuditItem[]>([]);
   readonly total = signal(0);

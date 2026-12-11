@@ -143,3 +143,32 @@ export interface AssetAssignment { id: string; employeeId: string; employeeName:
 export interface AuditItem { id: string; eventType: string; source: string; occurredOnUtc: string; employeeId: string | null; summary: string; payloadJson: string; }
 export interface AuditPage { total: number; page: number; pageSize: number; items: AuditItem[]; }
 export interface AppNotification { id: string; source: string; occurredOnUtc: string; message: string; }
+
+// ---------- Onboarding ----------
+export type TaskOwner = 'HR' | 'IT' | 'Manager' | 'Employee';
+export interface ChecklistTask { id: string; title: string; owner: TaskOwner; dueDate: string; doneAtUtc: string | null; doneBy: string | null; }
+export interface Checklist {
+  id: string; employeeId: string; employeeName: string; kind: 'Onboarding' | 'Offboarding'; startDate: string; completedAtUtc: string | null;
+  progress: number; overdue: number; tasks: ChecklistTask[];
+}
+export interface TemplateTask { id: string; kind: 'Onboarding' | 'Offboarding'; title: string; owner: TaskOwner; dueOffsetDays: number; }
+
+// ---------- Development ----------
+export interface KeyResult { id: string; title: string; start: number; target: number; current: number; unit: string | null; progress: number; }
+export interface Goal { id: string; employeeId: string; title: string; description: string | null; year: number; quarter: number; progress: number; createdBy: string; keyResults: KeyResult[]; }
+export type CourseCategory = 'Compliance' | 'Technical' | 'Leadership' | 'SoftSkills' | 'Safety';
+export interface Course { id: string; title: string; description: string; category: CourseCategory; provider: string; durationHours: number; mandatory: boolean; validityMonths: number | null; }
+export type EnrollmentState = 'Assigned' | 'Overdue' | 'Completed' | 'ExpiringSoon' | 'Expired';
+export interface Enrollment {
+  id: string; courseId: string; courseTitle: string; category: CourseCategory; mandatory: boolean; employeeId: string; employeeName: string;
+  state: EnrollmentState; dueDate: string | null; assignedAtUtc: string; completedAtUtc: string | null; expiresOn: string | null;
+}
+
+// ---------- Engagement ----------
+export type AnnouncementCategory = 'General' | 'Policy' | 'Event' | 'Celebration';
+export interface Announcement { id: string; title: string; body: string; category: AnnouncementCategory; pinned: boolean; author: string; publishedAtUtc: string; }
+export interface Survey { id: string; question: string; kind: 'ENps' | 'Rating'; minScore: number; maxScore: number; closesOn: string; isOpen: boolean; answered: boolean; responses: number; }
+export interface SurveyResults {
+  question: string; kind: string; responses: number; hidden: boolean; threshold?: number; average?: number; enps?: number | null;
+  distribution?: { score: number; count: number }[]; comments?: string[];
+}

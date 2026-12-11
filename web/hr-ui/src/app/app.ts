@@ -18,8 +18,13 @@ const NAV: NavGroup[] = [
   { title: 'People', items: [
     { label: 'Employees', route: '/employees', icon: 'users' },
     { label: 'Org chart', route: '/org-chart', icon: 'org' },
-    { label: 'Performance', route: '/reviews', icon: 'star' },
+    { label: 'Onboarding', route: '/onboarding', icon: 'clipboard' },
     { label: 'Recruitment', route: '/recruitment', icon: 'briefcase', show: 'manager' },
+  ] },
+  { title: 'Growth', items: [
+    { label: 'Goals', route: '/goals', icon: 'target' },
+    { label: 'Performance', route: '/reviews', icon: 'star' },
+    { label: 'Training', route: '/training', icon: 'book' },
   ] },
   { title: 'Time off', items: [
     { label: 'My leave', route: '/leaves', icon: 'leave' },
@@ -32,6 +37,8 @@ const NAV: NavGroup[] = [
     { label: 'Payroll', route: '/payroll', icon: 'payroll', show: 'admin' },
   ] },
   { title: 'Company', items: [
+    { label: 'Announcements', route: '/news', icon: 'megaphone' },
+    { label: 'Surveys', route: '/surveys', icon: 'poll' },
     { label: 'Equipment', route: '/assets', icon: 'laptop' },
     { label: 'Audit log', route: '/audit', icon: 'shield', show: 'admin' },
   ] },

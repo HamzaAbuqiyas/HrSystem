@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory, PublicJob, JobSummary, NewJob, Candidate, CandidateStage, ExpenseClaim, ExpenseCategory, ExpenseStatus, Asset, AssetType, AssetStatus, AssetAssignment, AuditPage, AppNotification } from "./models";
+import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory, PublicJob, JobSummary, NewJob, Candidate, CandidateStage, ExpenseClaim, ExpenseCategory, ExpenseStatus, Asset, AssetType, AssetStatus, AssetAssignment, AuditPage, AppNotification, Checklist, TemplateTask, Goal, Course, Enrollment, Announcement, AnnouncementCategory, Survey, SurveyResults } from "./models";
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -178,6 +178,45 @@ export class ApiService {
     return firstValueFrom(this.http.get<AuditPage>(`/api/audit/?page=${page}` + (source ? `&source=${source}` : '')));
   }
   notifications() { return firstValueFrom(this.http.get<AppNotification[]>('/api/audit/notifications')); }
+
+  // Onboarding service
+  checklists(includeCompleted = false) { return firstValueFrom(this.http.get<Checklist[]>(`/api/onboarding/checklists?includeCompleted=${includeCompleted}`)); }
+  myChecklists() { return firstValueFrom(this.http.get<Checklist[]>('/api/onboarding/mine')); }
+  toggleTask(id: string) { return firstValueFrom(this.http.post<Checklist>(`/api/onboarding/tasks/${id}/toggle`, {})); }
+  templates() { return firstValueFrom(this.http.get<TemplateTask[]>('/api/onboarding/templates/')); }
+  addTemplate(body: Omit<TemplateTask, 'id'>) { return firstValueFrom(this.http.post<TemplateTask>('/api/onboarding/templates/', body)); }
+  deleteTemplate(id: string) { return firstValueFrom(this.http.delete<void>(`/api/onboarding/templates/${id}`)); }
+
+  // Development service
+  goals(employeeId: string | null, year: number, quarter: number) {
+    return firstValueFrom(this.http.get<Goal[]>(`/api/development/goals/?year=${year}&quarter=${quarter}` + (employeeId ? `&employeeId=${employeeId}` : '')));
+  }
+  createGoal(body: { employeeId: string | null; title: string; description: string | null; year: number; quarter: number; keyResults: { title: string; start: number; target: number; unit: string | null }[] }) {
+    return firstValueFrom(this.http.post<Goal>('/api/development/goals/', body));
+  }
+  updateKeyResult(id: string, current: number) { return firstValueFrom(this.http.put<Goal>(`/api/development/goals/key-results/${id}`, { current })); }
+  deleteGoal(id: string) { return firstValueFrom(this.http.delete<void>(`/api/development/goals/${id}`)); }
+  courses() { return firstValueFrom(this.http.get<Course[]>('/api/development/courses')); }
+  createCourse(body: Omit<Course, 'id'>) { return firstValueFrom(this.http.post<Course>('/api/development/courses', body)); }
+  enroll(courseId: string) { return firstValueFrom(this.http.post<string>(`/api/development/courses/${courseId}/enroll`, {})); }
+  assignCourse(courseId: string, employeeId: string, employeeName: string, dueDate: string | null) {
+    return firstValueFrom(this.http.post<string>(`/api/development/courses/${courseId}/assign`, { employeeId, employeeName, dueDate }));
+  }
+  completeEnrollment(id: string) { return firstValueFrom(this.http.post<void>(`/api/development/enrollments/${id}/complete`, {})); }
+  myTraining() { return firstValueFrom(this.http.get<Enrollment[]>('/api/development/training/mine')); }
+  allEnrollments() { return firstValueFrom(this.http.get<Enrollment[]>('/api/development/training/enrollments')); }
+
+  // Engagement service
+  announcements(take = 20) { return firstValueFrom(this.http.get<Announcement[]>(`/api/engagement/announcements?take=${take}`)); }
+  postAnnouncement(body: { title: string; body: string; category: AnnouncementCategory; pinned: boolean }) {
+    return firstValueFrom(this.http.post<Announcement>('/api/engagement/announcements', body));
+  }
+  deleteAnnouncement(id: string) { return firstValueFrom(this.http.delete<void>(`/api/engagement/announcements/${id}`)); }
+  surveys() { return firstValueFrom(this.http.get<Survey[]>('/api/engagement/surveys')); }
+  createSurvey(question: string, kind: 'ENps' | 'Rating', openDays: number) { return firstValueFrom(this.http.post<{ id: string }>('/api/engagement/surveys', { question, kind, openDays })); }
+  answerSurvey(id: string, score: number, comment: string | null) { return firstValueFrom(this.http.post<void>(`/api/engagement/surveys/${id}/answer`, { score, comment })); }
+  closeSurvey(id: string) { return firstValueFrom(this.http.post<void>(`/api/engagement/surveys/${id}/close`, {})); }
+  surveyResults(id: string) { return firstValueFrom(this.http.get<SurveyResults>(`/api/engagement/surveys/${id}/results`)); }
 }
 
 // Turns an API error (ProblemDetails, validation errors or a plain string) into one readable line.

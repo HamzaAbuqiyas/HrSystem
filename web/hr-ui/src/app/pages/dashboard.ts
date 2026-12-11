@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
-import { AttendanceRecord, Leave, LeaveBalance } from '../core/models';
+import { Announcement, AttendanceRecord, Employee, Leave, LeaveBalance, Survey } from '../core/models';
 import { IconComponent } from '../ui/icon';
 
 @Component({
@@ -50,6 +50,30 @@ import { IconComponent } from '../ui/icon';
       }
     </div>
 
+    @if (survey(); as sv) {
+      <a class="card survey-prompt" routerLink="/surveys">
+        <span class="stat-icon amber"><app-icon name="poll" /></span>
+        <span><b>Quick anonymous survey</b><small>{{ sv.question }}</small></span><app-icon name="arrow" />
+      </a>
+    }
+
+    <div class="grid wide-first">
+      <section class="card">
+        <div class="card-head"><h3>Announcements</h3><a routerLink="/news" class="small">All →</a></div>
+        @for (a of news(); track a.id) {
+          <div class="news-line"><span class="cat" [attr.data-cat]="a.category">{{ a.category }}</span>
+            <div><b>{{ a.title }}</b><p class="muted">{{ a.body }}</p><small class="muted">{{ a.publishedAtUtc | date: 'MMM d' }}</small></div></div>
+        } @empty { <p class="muted">No news yet.</p> }
+      </section>
+      <section class="card">
+        <div class="card-head"><h3>Celebrations in {{ now | date: 'MMMM' }}</h3></div>
+        @for (c of celebrations(); track c.key) {
+          <div class="celebration"><span class="avatar sm">{{ c.initials }}</span>
+            <div><b>{{ c.name }}</b><small class="muted">{{ c.what }} · {{ c.day }}</small></div><span>{{ c.emoji }}</span></div>
+        } @empty { <p class="muted">No birthdays or work anniversaries this month.</p> }
+      </section>
+    </div>
+
     <p class="section-title">Quick actions</p>
     <div class="quick">
       @if (auth.user()?.employeeId) {
@@ -81,6 +105,26 @@ export class DashboardPage implements OnInit {
   readonly presentToday = signal(0);
   readonly firstName = signal('');
   readonly error = signal('');
+  readonly news = signal<Announcement[]>([]);
+  readonly survey = signal<Survey | null>(null);
+  readonly people = signal<Employee[]>([]);
+
+  // Birthdays and work anniversaries this month, from the Employees list (no extra service needed).
+  readonly celebrations = computed(() => {
+    const month = this.now.getMonth(), year = this.now.getFullYear();
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const list: { key: string; name: string; initials: string; what: string; day: string; sort: number; emoji: string }[] = [];
+    for (const e of this.people()) {
+      const name = e.firstName + ' ' + e.lastName, initials = (e.firstName[0] + e.lastName[0]).toUpperCase();
+      if (e.dateOfBirth) {
+        const b = new Date(e.dateOfBirth + 'T00:00:00');
+        if (b.getMonth() === month) list.push({ key: e.id + 'b', name, initials, what: 'Birthday', day: fmt(b), sort: b.getDate(), emoji: '🎂' });
+      }
+      const h = new Date(e.hireDate + 'T00:00:00'), years = year - h.getFullYear();
+      if (h.getMonth() === month && years >= 1) list.push({ key: e.id + 'h', name, initials, what: years + ' year' + (years > 1 ? 's' : '') + ' with us', day: fmt(h), sort: h.getDate(), emoji: '🎉' });
+    }
+    return list.sort((a, b) => a.sort - b.sort);
+  });
 
   readonly annualLeft = computed(() => this.balances().find(b => b.leaveType === 'Annual')?.remaining ?? null);
   readonly greeting = computed(() => {
@@ -105,6 +149,10 @@ export class DashboardPage implements OnInit {
           this.api.employees().then(list => this.employeeCount.set(list.length)),
           this.api.today().then(list => this.presentToday.set(list.length)));
       }
+      tasks.push(
+        this.api.announcements(3).then(n => this.news.set(n)),
+        this.api.surveys().then(list => this.survey.set(employeeId ? list.find(x => x.isOpen && !x.answered) ?? null : null)),
+        this.api.employees().then(list => this.people.set(list)));
       await Promise.all(tasks);
     } catch (e) {
       this.error.set(errorMessage(e));

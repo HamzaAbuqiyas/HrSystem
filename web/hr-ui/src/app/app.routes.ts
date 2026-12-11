@@ -20,5 +20,10 @@ export const routes: Routes = [
   { path: 'expenses', canActivate: [authGuard], loadComponent: () => import('./pages/expenses').then(m => m.ExpensesPage) },
   { path: 'assets', canActivate: [authGuard], loadComponent: () => import('./pages/assets').then(m => m.AssetsPage) },
   { path: 'audit', canActivate: [authGuard, adminGuard], loadComponent: () => import('./pages/audit').then(m => m.AuditPage) },
+  { path: 'onboarding', canActivate: [authGuard], loadComponent: () => import('./pages/onboarding').then(m => m.OnboardingPage) },
+  { path: 'goals', canActivate: [authGuard], loadComponent: () => import('./pages/goals').then(m => m.GoalsPage) },
+  { path: 'training', canActivate: [authGuard], loadComponent: () => import('./pages/training').then(m => m.TrainingPage) },
+  { path: 'news', canActivate: [authGuard], loadComponent: () => import('./pages/news').then(m => m.NewsPage) },
+  { path: 'surveys', canActivate: [authGuard], loadComponent: () => import('./pages/surveys').then(m => m.SurveysPage) },
   { path: '**', redirectTo: '' },
 ];
