@@ -1,4 +1,5 @@
 using Employees.Application.Data;
+using Employees.Domain.ValueObjects;
 using Mapster;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,12 @@ public class GetEmployeesQueryHandler(IApplicationDbContext context) : IRequestH
 
         if (!request.IncludeInactive)
             employees = employees.Where(x => x.IsActive);
+
+        if (request.ManagerId is { } managerId)
+        {
+            var manager = new EmployeeId(managerId);
+            employees = employees.Where(x => x.ManagerId == manager); // a WHERE in SQL: 20 rows, not 5,000
+        }
 
         return await employees
             .OrderBy(e => e.LastName).ThenBy(e => e.FirstName)

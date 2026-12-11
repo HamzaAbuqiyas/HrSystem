@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, LeaveTypeInfo, LookupItem, Setting, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory, PublicJob, JobSummary, NewJob, Candidate, CandidateStage, ExpenseClaim, ExpenseCategory, ExpenseStatus, Asset, AssetType, AssetStatus, AssetAssignment, AuditPage, AppNotification, Checklist, TemplateTask, Goal, Course, Enrollment, Announcement, AnnouncementCategory, Survey, SurveyResults } from "./models";
+import { AttendanceRecord, PagedResult, Celebrations, EmployeeName, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, LeaveTypeInfo, LookupItem, Setting, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory, PublicJob, JobSummary, NewJob, Candidate, CandidateStage, ExpenseClaim, ExpenseCategory, ExpenseStatus, Asset, AssetType, AssetStatus, AssetAssignment, AuditPage, AppNotification, Checklist, TemplateTask, Goal, Course, Enrollment, Announcement, AnnouncementCategory, Survey, SurveyResults } from "./models";
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -21,8 +21,36 @@ export class ApiService {
   updateEmployee(id: string, body: EmployeeForm) {
     return firstValueFrom(this.http.put<void>(`/api/employees/${id}`, body));
   }
-  orgChart() {
-    return firstValueFrom(this.http.get<OrgChartNode[]>("/api/employees/org-chart"));
+  // One level: the top (no managerId) or the direct reports of one manager.
+  orgChart(managerId?: string) {
+    return firstValueFrom(this.http.get<OrgChartNode[]>(`/api/employees/org-chart${managerId ? '?managerId=' + managerId : ''}`));
+  }
+  // A manager's direct reports, filtered by the Employees database (never the whole company).
+  team(managerId: string) {
+    return firstValueFrom(this.http.get<Employee[]>(`/api/employees?managerId=${managerId}`));
+  }
+  // People shown on the manager pages: admins everybody (pickers), managers only their team.
+  peopleIManage(isAdmin: boolean, me: string | null | undefined) {
+    return isAdmin ? this.employees() : me ? this.team(me) : Promise.resolve([] as Employee[]);
+  }
+  // One page of the employee list + the total (server-side search and paging).
+  employeesPage(query: { search?: string; departmentId?: string; page: number; pageSize: number }) {
+    const params: Record<string, string> = { page: String(query.page), pageSize: String(query.pageSize) };
+    if (query.search) params['search'] = query.search;
+    if (query.departmentId) params['departmentId'] = query.departmentId;
+    return firstValueFrom(this.http.get<PagedResult<Employee>>('/api/employees/page', { params }));
+  }
+  celebrations() {
+    return firstValueFrom(this.http.get<Celebrations>('/api/employees/celebrations'));
+  }
+  // Names for just these people (max 500 per call).
+  async lookupEmployees(ids: string[]): Promise<EmployeeName[]> {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return [];
+    const chunks: string[][] = [];
+    for (let i = 0; i < unique.length; i += 500) chunks.push(unique.slice(i, i + 500));
+    const results = await Promise.all(chunks.map(c => firstValueFrom(this.http.post<EmployeeName[]>('/api/employees/lookup', { ids: c }))));
+    return results.flat();
   }
   deactivateEmployee(id: string) {
     return firstValueFrom(this.http.delete<void>(`/api/employees/${id}`));
@@ -41,6 +69,8 @@ export class ApiService {
   requestLeave(body: { employeeId: string; type: LeaveType; reason: string; startDate: string; endDate: string }) {
     return firstValueFrom(this.http.post<Leave>('/api/leaves', body));
   }
+  // What I may decide (admins: all, managers: their team), in ONE call.
+  pendingLeaves() { return firstValueFrom(this.http.get<Leave[]>('/api/leaves/pending')); }
   approveLeave(id: string) { return firstValueFrom(this.http.post<void>(`/api/leaves/${id}/approve`, {})); }
   rejectLeave(id: string) { return firstValueFrom(this.http.post<void>(`/api/leaves/${id}/reject`, {})); }
   cancelLeave(id: string) { return firstValueFrom(this.http.post<void>(`/api/leaves/${id}/cancel`, {})); }

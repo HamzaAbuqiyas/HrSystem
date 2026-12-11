@@ -32,26 +32,36 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
 });
 
-// Rate limiting: each client IP gets 100 requests per 10 seconds. More -> 429 Too Many Requests.
+// Rate limiting, per WHO you are:
+//  - logged in (valid JWT): one bucket per USER (the token's "sub"). A whole office behind ONE IP address no longer
+//    shares a single bucket (the load test showed 83% of logins blocked at 9:00 with a per-IP limit).
+//  - anonymous (login, forgot password, careers): one bucket per IP, bigger (a 5,000-person office logs in from one IP).
+//    Password guessing is stopped by Identity's lockout (5 wrong passwords), not by this limit.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    var perUser = builder.Configuration.GetValue("RateLimiting:PermitLimit", 100);
+    var perAnonymousIp = builder.Configuration.GetValue("RateLimiting:AnonymousPermitLimit", 1000);
     options.AddPolicy("fixed", httpContext =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = builder.Configuration.GetValue("RateLimiting:PermitLimit", 100),
-                Window = TimeSpan.FromSeconds(10),
-                QueueLimit = 0
-            }));
+    {
+        var userId = httpContext.User.FindFirst("sub")?.Value;
+        var (key, limit) = userId is not null
+            ? ($"user:{userId}", perUser)
+            : ($"ip:{httpContext.Connection.RemoteIpAddress}", perAnonymousIp);
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limit,
+            Window = TimeSpan.FromSeconds(10),
+            QueueLimit = 0
+        });
+    });
 });
 
 var app = builder.Build();
 
 app.UseForwardedHeaders(); // FIRST: RemoteIpAddress = the real client from here on
+app.UseAuthentication();   // BEFORE the limiter: it needs to know WHO is calling
 app.UseRateLimiter();
-app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapGet("/", () => "HrSystem API Gateway").AllowAnonymous();

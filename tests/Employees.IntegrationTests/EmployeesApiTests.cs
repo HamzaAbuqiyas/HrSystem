@@ -150,15 +150,78 @@ public class EmployeeProfileTests(EmployeesApiFactory factory) : IClassFixture<E
     }
 
     [Fact]
-    public async Task OrgChart_PutsReportsUnderTheirManager()
+    public async Task OrgChart_LoadsOneLevelAtATime()
+    {
+        var (_, boss, report) = await HireBossAndReportAsync();
+        var client = ClientAs("Employee");
+
+        var top = await client.GetFromJsonAsync<List<OrgChartNode>>("/api/employees/org-chart", Ct);
+        var bossTeam = await client.GetFromJsonAsync<List<OrgChartNode>>($"/api/employees/org-chart?managerId={boss.Id}", Ct);
+
+        var bossNode = Assert.Single(top!, n => n.Id == boss.Id);
+        Assert.Equal(1, bossNode.ReportCount);                     // the UI shows "+ 1 report" without loading it
+        Assert.DoesNotContain(top!, n => n.Id == report.Id);         // reports are NOT in the top level
+        Assert.Equal(report.Id, Assert.Single(bossTeam!).Id);        // ...they come when the boss is opened
+    }
+
+    [Fact]
+    public async Task ManagerIdFilter_ReturnsOnlyTheDirectReports()
     {
         var (_, boss, report) = await HireBossAndReportAsync();
 
-        var roots = await ClientAs("Employee").GetFromJsonAsync<List<OrgChartNode>>("/api/employees/org-chart", Ct);
+        var team = await ClientAs("Manager").GetFromJsonAsync<List<EmployeeDto>>($"/api/employees?managerId={boss.Id}", Ct);
 
-        var bossNode = Assert.Single(roots!, n => n.Id == boss.Id);
-        Assert.Contains(bossNode.Reports, r => r.Id == report.Id);
-        Assert.DoesNotContain(roots!, n => n.Id == report.Id);
+        Assert.Equal(report.Id, Assert.Single(team!).Id);
+    }
+
+    [Fact]
+    public async Task Page_SearchesInTheDatabase_AndCapsThePageSize()
+    {
+        var (departmentId, boss, _) = await HireBossAndReportAsync();
+        var client = ClientAs("Employee");
+
+        var byDepartment = await client.GetFromJsonAsync<PagedResult<EmployeeDto>>($"/api/employees/page?departmentId={departmentId}&page=1&pageSize=1", Ct);
+        var bySearch = await client.GetFromJsonAsync<PagedResult<EmployeeDto>>($"/api/employees/page?search={Uri.EscapeDataString(boss.Email)}", Ct);
+        var greedy = await client.GetFromJsonAsync<PagedResult<EmployeeDto>>("/api/employees/page?pageSize=100000", Ct);
+
+        Assert.Equal(2, byDepartment!.Total);                        // boss + report...
+        Assert.Single(byDepartment.Items);                           // ...but only one row on a page of 1
+        Assert.Equal(boss.Id, Assert.Single(bySearch!.Items).Id);
+        Assert.Equal(100, greedy!.PageSize);                         // a client can't ask for "everything"
+    }
+
+    [Fact]
+    public async Task Lookup_ReturnsJustThoseNames_AndRefusesTooManyIds()
+    {
+        var (_, boss, report) = await HireBossAndReportAsync();
+        var client = ClientAs("Employee");
+
+        var names = await (await client.PostAsJsonAsync("/api/employees/lookup", new { ids = new[] { boss.Id, report.Id, Guid.NewGuid() } }, Ct))
+            .Content.ReadFromJsonAsync<List<EmployeeNameDto>>(Ct);
+        var tooMany = await client.PostAsJsonAsync("/api/employees/lookup", new { ids = Enumerable.Range(0, 501).Select(_ => Guid.NewGuid()) }, Ct);
+
+        Assert.Equal(2, names!.Count);                               // the unknown id is simply not there
+        Assert.Equal(HttpStatusCode.BadRequest, tooMany.StatusCode);
+    }
+
+    [Fact]
+    public async Task Celebrations_ShowsAnAnniversaryInTheNextTwoWeeks()
+    {
+        var admin = ClientAs("Admin");
+        var department = (await (await admin.PostAsJsonAsync("/api/departments", new { name = $"Cel {Guid.NewGuid():N}"[..20] }, Ct))
+            .Content.ReadFromJsonAsync<DepartmentDto>(Ct))!;
+        var hireDate = DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-3).AddDays(3);   // 3 years with us, in 3 days
+        var veteran = (await (await admin.PostAsJsonAsync("/api/employees", new
+        {
+            firstName = "Veteran", lastName = "Test", email = $"vet.{Guid.NewGuid():N}@hrsystem.com", hireDate = hireDate.ToString("yyyy-MM-dd"),
+            departmentId = department.Id, managerId = (Guid?)null, jobTitle = "Developer", monthlySalary = 2500m
+        }, Ct)).Content.ReadFromJsonAsync<EmployeeDto>(Ct))!;
+
+        var result = await ClientAs("Employee").GetFromJsonAsync<CelebrationsDto>("/api/employees/celebrations", Ct);
+
+        var item = Assert.Single(result!.Items, c => c.EmployeeId == veteran.Id);
+        Assert.Equal("Anniversary", item.Kind);
+        Assert.Equal(3, item.Years);
     }
 }
 

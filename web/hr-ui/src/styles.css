@@ -456,3 +456,7 @@ details.card[open] summary { margin-bottom: 1rem; }
 .quote { margin: .3rem 0 !important; padding: .5rem .75rem; background: #f8fafc; border-left: 3px solid var(--border-strong, #cbd5e1); border-radius: 4px; font-size: .875rem; }
 label.task, label.check-label { flex-direction: row; }
 .survey .row input { flex: 1; min-width: 200px; }
+
+/* Paging (employees list) and the lazy org chart */
+.pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 1rem 0; }
+.org-toggle { margin-top: .4rem; }

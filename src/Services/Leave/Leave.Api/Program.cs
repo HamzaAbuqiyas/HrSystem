@@ -40,6 +40,7 @@ builder.Services.AddEmployeeDirectory(builder.Configuration);                   
 builder.Services.AddScoped<RequestLeaveHandler>();
 builder.Services.AddScoped<GetLeaveHistoryHandler>();
 builder.Services.AddScoped<GetLeaveByIdHandler>();
+builder.Services.AddScoped<Leave.Api.Features.GetPendingLeaves.GetPendingLeavesHandler>();
 builder.Services.AddScoped<ApproveLeaveHandler>();
 builder.Services.AddScoped<RejectLeaveHandler>();
 builder.Services.AddScoped<CancelLeaveHandler>();

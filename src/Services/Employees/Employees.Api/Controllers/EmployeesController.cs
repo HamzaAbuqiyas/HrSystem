@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 using BuildingBlocks.Auth;
 using Microsoft.AspNetCore.Authorization;
@@ -9,16 +10,19 @@ using static Employees.Api.Common.StatusCodeMapper; // ToStatusCode(...)
 
 namespace Employees.Api.Controllers;
 
+public record LookupRequest(List<Guid> Ids);
+
 [ApiController]
 [Authorize] // every action needs a valid token; writes need the Admin role (below)
 [Route("api/employees")]
 public class EmployeesController(ISender sender) : ControllerBase
 {
 
+    // ?managerId=... -> only that manager's direct reports (filtered in SQL). Without it: everybody (admin pickers, payroll).
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] bool includeInactive, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll([FromQuery] bool includeInactive, [FromQuery] Guid? managerId, CancellationToken cancellationToken)
     {
-        var employees = await sender.Send(new GetEmployeesQuery(includeInactive), cancellationToken);
+        var employees = await sender.Send(new GetEmployeesQuery(includeInactive, managerId), cancellationToken);
         return Ok(employees.Select(HideSalaryIfNotAllowed));
     }
 
@@ -38,10 +42,40 @@ public class EmployeesController(ISender sender) : ControllerBase
     public async Task<IActionResult> GetStats(CancellationToken cancellationToken) =>
         Ok(await sender.Send(new GetEmployeeStatsQuery(DateOnly.FromDateTime(DateTime.UtcNow)), cancellationToken));
 
-    // GET /api/employees/org-chart  -> the company as a tree (who reports to whom)
+    // GET /api/employees/page?search=&departmentId=&page=1&pageSize=25  -> one page + the total (the Employees screen)
+    [HttpGet("page")]
+    public async Task<IActionResult> GetPage([FromQuery] string? search, [FromQuery] Guid? departmentId, [FromQuery] bool includeInactive,
+        CancellationToken cancellationToken, [FromQuery] int page = 1, [FromQuery] int pageSize = 25)
+    {
+        var result = await sender.Send(new GetEmployeesPageQuery(search, departmentId, includeInactive, page, pageSize), cancellationToken);
+        return Ok(result with { Items = result.Items.Select(HideSalaryIfNotAllowed).ToList() });
+    }
+
+    // GET /api/employees/celebrations  -> the next birthdays + work anniversaries (dashboard of EVERY user).
+    // Same answer for everybody and it changes once a day: cached in memory for 10 minutes = 1 query per 10 min, not per visit.
+    [HttpGet("celebrations")]
+    public async Task<IActionResult> GetCelebrations([FromServices] IMemoryCache cache, CancellationToken cancellationToken)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var result = await cache.GetOrCreateAsync($"celebrations:{today:yyyy-MM-dd}", entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10);
+            return sender.Send(new GetCelebrationsQuery(today, Days: 14, Take: 12), cancellationToken);
+        });
+        return Ok(result);
+    }
+
+    // POST /api/employees/lookup  { ids: [...] }  -> names for just these people (max 500). POST: 500 ids don't fit in a URL.
+    [HttpPost("lookup")]
+    public async Task<IActionResult> Lookup(LookupRequest request, CancellationToken cancellationToken) =>
+        request.Ids is null || request.Ids.Count > LookupEmployeesQueryHandler.MaxIds
+            ? BadRequest($"Send between 0 and {LookupEmployeesQueryHandler.MaxIds} ids.")
+            : Ok(await sender.Send(new LookupEmployeesQuery(request.Ids), cancellationToken));
+
+    // GET /api/employees/org-chart?managerId=  -> ONE level (top, or one manager's reports) with how many report to each.
     [HttpGet("org-chart")]
-    public async Task<IActionResult> GetOrgChart(CancellationToken cancellationToken) =>
-        Ok(await sender.Send(new GetOrgChartQuery(), cancellationToken));
+    public async Task<IActionResult> GetOrgChart([FromQuery] Guid? managerId, CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new GetOrgChartQuery(managerId), cancellationToken));
 
     [Authorize(Policy = Policies.AdminOnly)]
     [HttpPost]

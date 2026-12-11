@@ -78,7 +78,7 @@ export class ReviewsPage implements OnInit {
       if (this.auth.user()?.employeeId) this.mine.set(await this.api.myReviews());
       if (this.auth.isManagerOrAdmin()) {
         this.teamReviews.set(await this.api.teamReviews());
-        this.employees.set(await this.api.employees());
+        this.employees.set(await this.api.peopleIManage(this.auth.isAdmin(), this.auth.user()?.employeeId));
       }
     } catch (e) { this.error.set(errorMessage(e)); }
   }

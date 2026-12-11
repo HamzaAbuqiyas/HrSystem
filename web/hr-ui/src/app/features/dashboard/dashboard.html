@@ -49,11 +49,11 @@
     } @empty { <p class="muted">No news yet.</p> }
   </section>
   <section class="card">
-    <div class="card-head"><h3>Celebrations in {{ now | date: 'MMMM' }}</h3></div>
+    <div class="card-head"><h3>Coming up</h3>@if (upcoming().total > upcoming().items.length) {<small class="muted">{{ upcoming().items.length }} of {{ upcoming().total }} in the next 2 weeks</small>}</div>
     @for (c of celebrations(); track c.key) {
       <div class="celebration"><span class="avatar sm">{{ c.initials }}</span>
         <div><b>{{ c.name }}</b><small class="muted">{{ c.what }} · {{ c.day }}</small></div><span>{{ c.emoji }}</span></div>
-    } @empty { <p class="muted">No birthdays or work anniversaries this month.</p> }
+    } @empty { <p class="muted">No birthdays or work anniversaries in the next 2 weeks.</p> }
   </section>
 </div>
 

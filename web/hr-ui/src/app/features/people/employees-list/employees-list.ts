@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../../../core/api.service';
@@ -17,7 +17,12 @@ export class EmployeesPage implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(ApiService);
 
-  readonly employees = signal<Employee[]>([]);
+  readonly employees = signal<Employee[]>([]);     // the CURRENT PAGE only
+  readonly managers = signal<Employee[]>([]);      // everybody, for the hire form's manager picker (admins only)
+  readonly total = signal(0);
+  readonly page = signal(1);
+  readonly pageSize = 25;
+  private searchTimer?: ReturnType<typeof setTimeout>;
   readonly departments = signal<Department[]>([]);
   readonly newEmployee = signal<EmployeeForm>(emptyEmployeeForm());
   readonly error = signal('');
@@ -29,15 +34,26 @@ export class EmployeesPage implements OnInit {
   departmentFilter = '';
   departmentName = '';
 
-  // Recomputed automatically when the list, the search or the department changes.
-  readonly filtered = computed(() => {
-    const text = this.searchText().trim().toLowerCase();
-    return this.employees().filter(e =>
-      (!this.departmentId() || e.departmentId === this.departmentId()) &&
-      (!text || `${e.firstName} ${e.lastName} ${e.email} ${e.jobTitle}`.toLowerCase().includes(text)));
-  });
+  get pages() { return Math.max(1, Math.ceil(this.total() / this.pageSize)); }
 
-  async ngOnInit() { await this.load(); }
+  async ngOnInit() {
+    try {
+      this.departments.set(await this.api.departments());
+      if (this.auth.isAdmin()) this.managers.set(await this.api.employees()); // only the hire form needs everybody
+    } catch (e) { this.error.set(errorMessage(e)); }
+    await this.load();
+  }
+
+  // Typing: wait until the user pauses (300 ms), THEN ask the server. Not one request per key press.
+  onSearch(text: string) {
+    this.searchText.set(text);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => { this.page.set(1); this.load(); }, 300);
+  }
+
+  onDepartment(id: string) { this.departmentId.set(id); this.page.set(1); this.load(); }
+
+  goTo(page: number) { this.page.set(Math.min(Math.max(1, page), this.pages)); this.load(); }
 
   async addEmployee(form: EmployeeForm) {
     await this.run(async () => {
@@ -63,10 +79,12 @@ export class EmployeesPage implements OnInit {
     });
   }
 
+  // Search, filter and paging happen in the DATABASE: only 25 rows travel, whatever the company size.
   private async load() {
     try {
-      this.employees.set(await this.api.employees());
-      this.departments.set(await this.api.departments());
+      const result = await this.api.employeesPage({ search: this.searchText().trim(), departmentId: this.departmentId(), page: this.page(), pageSize: this.pageSize });
+      this.employees.set(result.items);
+      this.total.set(result.total);
     } catch (e) {
       this.error.set(errorMessage(e));
     }

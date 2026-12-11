@@ -2,5 +2,5 @@ using MediatR;
 
 namespace Employees.Application.Employees;
 
-
-public record GetEmployeesQuery(bool IncludeInactive) : IRequest<List<EmployeeDto>>;
+// ManagerId: only that manager's DIRECT reports, filtered in SQL (used by the team checks and the manager pages).
+public record GetEmployeesQuery(bool IncludeInactive, Guid? ManagerId = null) : IRequest<List<EmployeeDto>>;

@@ -70,7 +70,7 @@ export class TrainingPage implements OnInit {
     try {
       const tasks: Promise<unknown>[] = [this.api.courses().then(c => this.courses.set(c))];
       if (this.me) tasks.push(this.api.myTraining().then(m => this.mine.set(m)));
-      if (this.auth.isManagerOrAdmin()) tasks.push(this.api.allEnrollments().then(a => this.all.set(a)), this.api.employees().then(e => this.employees.set(e)));
+      if (this.auth.isManagerOrAdmin()) tasks.push(this.api.allEnrollments().then(a => this.all.set(a)), this.api.peopleIManage(this.auth.isAdmin(), this.me).then(e => this.employees.set(e)));
       await Promise.all(tasks);
     } catch (e) { this.error.set(errorMessage(e)); }
   }

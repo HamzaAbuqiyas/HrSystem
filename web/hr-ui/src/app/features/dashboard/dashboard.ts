@@ -4,7 +4,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { ApiService, errorMessage } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { Announcement, AttendanceRecord, Employee, Leave, LeaveBalance, Survey } from '../../core/models';
+import { Announcement, AttendanceRecord, Leave, LeaveBalance, Survey, Celebrations } from '../../core/models';
 import { IconComponent } from '../../shared/icon/icon';
 import { AlertsComponent } from '../../shared/alerts/alerts';
 import { StatCardComponent } from '../../shared/stat-card/stat-card';
@@ -28,23 +28,18 @@ export class DashboardPage implements OnInit {
   readonly error = signal('');
   readonly news = signal<Announcement[]>([]);
   readonly survey = signal<Survey | null>(null);
-  readonly people = signal<Employee[]>([]);
+  readonly upcoming = signal<Celebrations>({ items: [], total: 0 });
 
-  // Birthdays and work anniversaries this month, from the Employees list (no extra service needed).
+  // The next birthdays and work anniversaries (14 days). The SERVER picks them (and caches the answer):
+  // the dashboard no longer downloads the whole company for this (the load test's biggest finding).
   readonly celebrations = computed(() => {
-    const month = this.now.getMonth(), year = this.now.getFullYear();
     const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const list: { key: string; name: string; initials: string; what: string; day: string; sort: number; emoji: string }[] = [];
-    for (const e of this.people()) {
-      const name = e.firstName + ' ' + e.lastName, initials = (e.firstName[0] + e.lastName[0]).toUpperCase();
-      if (e.dateOfBirth) {
-        const b = new Date(e.dateOfBirth + 'T00:00:00');
-        if (b.getMonth() === month) list.push({ key: e.id + 'b', name, initials, what: 'Birthday', day: fmt(b), sort: b.getDate(), emoji: '🎂' });
-      }
-      const h = new Date(e.hireDate + 'T00:00:00'), years = year - h.getFullYear();
-      if (h.getMonth() === month && years >= 1) list.push({ key: e.id + 'h', name, initials, what: years + ' year' + (years > 1 ? 's' : '') + ' with us', day: fmt(h), sort: h.getDate(), emoji: '🎉' });
-    }
-    return list.sort((a, b) => a.sort - b.sort);
+    return this.upcoming().items.map(c => ({
+      key: c.employeeId + c.kind, name: c.firstName + ' ' + c.lastName,
+      initials: (c.firstName[0] + c.lastName[0]).toUpperCase(),
+      what: c.kind === 'Birthday' ? 'Birthday' : c.years + ' year' + (c.years === 1 ? '' : 's') + ' with us',
+      day: fmt(new Date(c.date + 'T00:00:00')), emoji: c.kind === 'Birthday' ? '🎂' : '🎉',
+    }));
   });
 
   // The first leave type in the admin's list is the main one (normally the annual allowance).
@@ -68,13 +63,13 @@ export class DashboardPage implements OnInit {
       }
       if (this.auth.isManagerOrAdmin()) {
         tasks.push(
-          this.api.employees().then(list => this.employeeCount.set(list.length)),
+          this.api.employeesPage({ page: 1, pageSize: 1 }).then(p => this.employeeCount.set(p.total)), // a count, not 5,000 rows
           this.api.today().then(list => this.presentToday.set(list.length)));
       }
       tasks.push(
         this.api.announcements(3).then(n => this.news.set(n)),
         this.api.surveys().then(list => this.survey.set(employeeId ? list.find(x => x.isOpen && !x.answered) ?? null : null)),
-        this.api.employees().then(list => this.people.set(list)));
+        this.api.celebrations().then(c => this.upcoming.set(c)));
       await Promise.all(tasks);
     } catch (e) {
       this.error.set(errorMessage(e));

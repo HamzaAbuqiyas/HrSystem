@@ -89,6 +89,26 @@ public class LeaveApiTests(LeaveApiFactory factory) : IClassFixture<LeaveApiFact
     }
 
     [Fact]
+    public async Task Pending_AsManager_ShowsOnlyTheirTeam_InOneCall()
+    {
+        var mine = FakeEmployeeDirectory.InTeam(Guid.NewGuid());
+        var other = Guid.NewGuid();
+        var teamLeave = (await (await ClientAs("Employee", mine).PostAsJsonAsync("/api/leaves", LeaveBody(mine, "2027-12-06", "2027-12-07"), Ct))
+            .Content.ReadFromJsonAsync<CreatedLeave>(Ct))!;
+        var otherLeave = (await (await ClientAs("Employee", other).PostAsJsonAsync("/api/leaves", LeaveBody(other, "2027-12-08", "2027-12-08"), Ct))
+            .Content.ReadFromJsonAsync<CreatedLeave>(Ct))!;
+
+        var asManager = await ClientAs("Manager", FakeEmployeeDirectory.ManagerId).GetFromJsonAsync<List<CreatedLeave>>("/api/leaves/pending", Ct);
+        var asAdmin = await ClientAs("Admin", Guid.NewGuid()).GetFromJsonAsync<List<CreatedLeave>>("/api/leaves/pending", Ct);
+        var asEmployee = await ClientAs("Employee", mine).GetAsync("/api/leaves/pending", Ct);
+
+        Assert.Contains(asManager!, l => l.Id == teamLeave.Id);
+        Assert.DoesNotContain(asManager!, l => l.Id == otherLeave.Id);
+        Assert.Contains(asAdmin!, l => l.Id == otherLeave.Id);
+        Assert.Equal(HttpStatusCode.Forbidden, asEmployee.StatusCode);
+    }
+
+    [Fact]
     public async Task Approve_AsManagerOfAnotherTeam_Returns403()
     {
         var me = Guid.NewGuid(); // NOT in the test manager's team

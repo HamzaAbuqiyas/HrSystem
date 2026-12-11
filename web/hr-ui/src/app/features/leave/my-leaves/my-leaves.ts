@@ -31,7 +31,7 @@ export class LeavesPage implements OnInit {
       this.types.set(await this.api.leaveTypes());
       this.form.type = this.types()[0]?.name ?? '';
       if (this.auth.isManagerOrAdmin()) {
-        this.employees.set(await this.api.employees());
+        this.employees.set(await this.api.peopleIManage(this.auth.isAdmin(), this.auth.user()?.employeeId)); // managers: their team only
         if (!this.employeeId && this.employees().length) this.employeeId = this.employees()[0].id;
       }
       await this.loadHistory();

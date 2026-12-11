@@ -34,6 +34,7 @@ builder.Services.AddControllers()
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
+builder.Services.AddMemoryCache(); // small, short-lived answers that are the same for everybody (celebrations)
 
 // RabbitMQ through MassTransit + the EF Core Outbox (events are saved with the data, then sent).
 builder.Services.AddMessageBroker(builder.Configuration, configure: bus => bus.AddEmployeesOutbox());

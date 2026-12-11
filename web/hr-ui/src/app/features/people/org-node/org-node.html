@@ -4,9 +4,15 @@
     <span>{{ node().jobTitle }}</span>
     <small>{{ node().departmentName }}</small>
   </a>
-  @if (node().reports.length) {
+  @if (node().reportCount > 0) {
+    <button type="button" class="small ghost org-toggle" (click)="toggle()" [attr.aria-expanded]="open()">
+      {{ open() ? '−' : '+' }} {{ node().reportCount }} {{ node().reportCount === 1 ? 'report' : 'reports' }}
+    </button>
+  }
+  @if (open()) {
+    @if (loading()) { <p class="muted small-note">Loading…</p> }
     <div class="org-children">
-      @for (child of node().reports; track child.id) { <app-org-node [node]="child" /> }
+      @for (child of reports() ?? []; track child.id) { <app-org-node [node]="child" /> }
     </div>
   }
 </div>

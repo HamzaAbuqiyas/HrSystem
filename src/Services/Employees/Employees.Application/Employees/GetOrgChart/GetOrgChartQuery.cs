@@ -2,7 +2,8 @@ using MediatR;
 
 namespace Employees.Application.Employees;
 
-// The company as a tree: the people without a manager are the roots, everyone else hangs under their manager.
-public record GetOrgChartQuery : IRequest<List<OrgChartNode>>;
+// ONE level of the org chart: the top (ManagerId = null) or one manager's direct reports.
+// The UI loads the next level only when you open a node: 5,000 people are never sent at once.
+public record GetOrgChartQuery(Guid? ManagerId = null) : IRequest<List<OrgChartNode>>;
 
-public record OrgChartNode(Guid Id, string Name, string JobTitle, string DepartmentName, List<OrgChartNode> Reports);
+public record OrgChartNode(Guid Id, string Name, string JobTitle, string DepartmentName, int ReportCount);

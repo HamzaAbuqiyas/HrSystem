@@ -43,7 +43,7 @@ export class GoalsPage implements OnInit {
 
   async ngOnInit() {
     if (this.auth.isManagerOrAdmin()) {
-      const list = await this.api.employees();
+      const list = await this.api.peopleIManage(this.auth.isAdmin(), this.auth.user()?.employeeId); // managers: their team only
       this.employees.set(list);
       if (!this.me && list.length) this.who.set(list[0].id);
     }

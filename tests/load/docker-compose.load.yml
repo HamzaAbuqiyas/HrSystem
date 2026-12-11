@@ -1,0 +1,8 @@
+# Load-test override, used with a SEPARATE project name so real data is never touched:
+#   docker compose -p hrload --env-file .env.example -f docker-compose.yml -f tests/load/docker-compose.load.yml up -d
+services:
+  yarp-gateway:
+    environment:
+      # Default: 100 requests / 10 s per client IP. k6 sends everything from ONE IP (like a company behind one NAT).
+      # LOAD_RATE_LIMIT lets us show the default first, then lift it to measure the services themselves.
+      RateLimiting__PermitLimit: ${LOAD_RATE_LIMIT:-100}

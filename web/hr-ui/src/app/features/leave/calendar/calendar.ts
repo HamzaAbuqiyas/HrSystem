@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService, errorMessage } from '../../../core/api.service';
 import { AuthService } from '../../../core/auth.service';
-import { Department, Employee, Holiday, LeaveCalendar, LeaveTypeInfo } from '../../../core/models';
+import { Department, EmployeeName, Holiday, LeaveCalendar, LeaveTypeInfo } from '../../../core/models';
 import { seriesColor } from '../../../core/leave-types';
 import { AlertsComponent } from '../../../shared/alerts/alerts';
 import { PageHeaderComponent } from '../../../shared/page-header/page-header';
@@ -24,7 +24,7 @@ export class CalendarPage implements OnInit {
   readonly dayHeaders = DAY_NAMES.map(d => d.slice(0, 3));
   readonly month = signal(startOfMonth(new Date()));
   readonly data = signal<LeaveCalendar | null>(null);
-  readonly employees = signal<Employee[]>([]);
+  readonly employees = signal<EmployeeName[]>([]); // only the people on leave in the months we have seen
   readonly departments = signal<Department[]>([]);
   readonly holidays = signal<Holiday[]>([]);
   readonly departmentId = signal('');
@@ -66,7 +66,6 @@ export class CalendarPage implements OnInit {
   async ngOnInit() {
     try {
       this.types.set(await this.api.leaveTypes(true)); // incl. switched-off types (old leaves still use them)
-      this.employees.set(await this.api.employees());
       this.departments.set(await this.api.departments());
     } catch (e) { this.error.set(errorMessage(e)); }
     await this.load();
@@ -100,7 +99,15 @@ export class CalendarPage implements OnInit {
     this.error.set('');
     const grid = this.days(); // the visible range, including the days of the previous/next month
     try {
-      this.data.set(await this.api.leaveCalendar(grid[0].date, grid[grid.length - 1].date));
+      const data = await this.api.leaveCalendar(grid[0].date, grid[grid.length - 1].date);
+      // Names only for the people on leave in this range that we don't know yet (not the whole company).
+      const known = new Set(this.employees().map(e => e.id));
+      const missing = data.leaves.map(l => l.employeeId).filter(id => !known.has(id));
+      if (missing.length) {
+        const found = await this.api.lookupEmployees(missing);
+        this.employees.update(list => [...list, ...found]);
+      }
+      this.data.set(data);
       if (this.auth.isAdmin()) this.holidays.set(await this.api.holidays(this.year()));
     } catch (e) { this.error.set(errorMessage(e)); }
   }

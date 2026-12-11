@@ -19,7 +19,9 @@ internal sealed class EmployeeDirectory(HttpClient http) : IEmployeeDirectory
 
     public async Task<IReadOnlySet<Guid>> GetDirectReportsAsync(Guid managerEmployeeId, CancellationToken ct = default)
     {
-        var employees = await http.GetFromJsonAsync<List<EmployeeRow>>("api/employees", ct) ?? [];
+        // The filter runs in the Employees DATABASE (?managerId=): ~20 rows come back, not the whole company.
+        // (Load test, 5,000 people: downloading everyone for every approval was one of the bottlenecks.)
+        var employees = await http.GetFromJsonAsync<List<EmployeeRow>>($"api/employees?managerId={managerEmployeeId}", ct) ?? [];
         return employees.Where(e => e.ManagerId == managerEmployeeId).Select(e => e.Id).ToHashSet();
     }
 }

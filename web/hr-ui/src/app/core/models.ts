@@ -42,13 +42,22 @@ export interface EmployeeForm {
   dateOfBirth: string | null;
 }
 
+// ONE level of the org chart; the next level is loaded when the node is opened.
 export interface OrgChartNode {
   id: string;
   name: string;
   jobTitle: string;
   departmentName: string;
-  reports: OrgChartNode[];
+  reportCount: number;
 }
+
+export interface PagedResult<T> { items: T[]; total: number; page: number; pageSize: number; }
+
+export interface Celebration { employeeId: string; firstName: string; lastName: string; kind: 'Birthday' | 'Anniversary'; date: string; years: number | null; }
+export interface Celebrations { items: Celebration[]; total: number; }
+
+// Just enough to show a name (team calendar, approvals): from POST /api/employees/lookup.
+export interface EmployeeName { id: string; firstName: string; lastName: string; jobTitle: string; departmentId: string; departmentName: string; }
 
 export type LeaveType = string; // a name from the LeaveTypes table (admin-managed data)
 export interface LeaveTypeInfo { name: string; daysPerYear: number; isPaid: boolean; isActive: boolean; }

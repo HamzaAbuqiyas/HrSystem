@@ -34,19 +34,16 @@ export class ApprovalsPage implements OnInit {
     }
   }
 
-  // Leave only knows EmployeeIds. So: get the team from Employees, then each person's leaves from Leave.
+  // TWO calls, whatever the company size: what I may decide (Leave filters by team), then the names of just those people.
+  // (Before: every employee, then one Leave call PER employee: 5,000 calls for an admin.)
   private async load() {
     try {
-      const me = this.auth.user()?.employeeId;
-      const team = (await this.api.employees())
-        .filter(e => this.auth.isAdmin() ? e.id !== me : e.managerId === me);
-
-      const perEmployee = await Promise.all(team.map(async e =>
-        (await this.api.leaves(e.id))
-          .filter(l => l.status === 'Pending')
-          .map(l => ({ ...l, employeeName: `${e.firstName} ${e.lastName}` }))));
-
-      this.pending.set(perEmployee.flat().sort((a, b) => a.startDate.localeCompare(b.startDate)));
+      const leaves = await this.api.pendingLeaves();
+      const names = new Map((await this.api.lookupEmployees(leaves.map(l => l.employeeId))).map(p => [p.id, p]));
+      this.pending.set(leaves.map(l => {
+        const p = names.get(l.employeeId);
+        return { ...l, employeeName: p ? `${p.firstName} ${p.lastName}` : 'Former employee' };
+      }));
     } catch (e) {
       this.error.set(errorMessage(e));
     }
