@@ -1,3 +1,4 @@
+using BuildingBlocks.Data;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using BuildingBlocks.Messaging.MassTransit;
@@ -64,7 +65,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<PayrollContext>();
-    await db.Database.MigrateAsync();
+    await db.MigrateWithRetryAsync();
     await db.SeedReferenceDataAsync(scope.ServiceProvider.GetRequiredService<SeedFiles>(), "payroll.json"); // missing settings <- seed/reference
 }
 

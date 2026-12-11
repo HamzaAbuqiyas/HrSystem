@@ -1,3 +1,4 @@
+using BuildingBlocks.Data;
 using BuildingBlocks.ReferenceData;
 using BuildingBlocks.Seeding;
 using Employees.Application.Data;
@@ -58,7 +59,7 @@ public static class DependencyInjection
     {
         using var scope = services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        await context.Database.MigrateAsync();
+        await context.MigrateWithRetryAsync();
         // Empty lists <- seed/reference/employees.json (never overwrites what an admin changed).
         await context.SeedReferenceDataAsync(scope.ServiceProvider.GetRequiredService<SeedFiles>(), "employees.json");
     }

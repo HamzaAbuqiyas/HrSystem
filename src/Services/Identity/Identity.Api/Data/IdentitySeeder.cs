@@ -1,3 +1,4 @@
+using BuildingBlocks.Data;
 using BuildingBlocks.Auth;
 using Identity.Api.Models;
 using Microsoft.AspNetCore.Identity;
@@ -14,7 +15,7 @@ public static class IdentitySeeder
         using var scope = services.CreateScope();
         var provider = scope.ServiceProvider;
 
-        await provider.GetRequiredService<IdentityContext>().Database.MigrateAsync();
+        await provider.GetRequiredService<IdentityContext>().MigrateWithRetryAsync();
 
         var roleManager = provider.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var role in new[] { Roles.Admin, Roles.Manager, Roles.Employee, Roles.Service })

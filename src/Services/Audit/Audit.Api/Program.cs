@@ -1,3 +1,4 @@
+using BuildingBlocks.Data;
 using Audit.Api.Consumers;
 using Audit.Api.Data;
 using Audit.Api.Endpoints;
@@ -36,7 +37,7 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AuditContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<AuditContext>().MigrateWithRetryAsync();
 }
 
 app.UseExceptionHandler();

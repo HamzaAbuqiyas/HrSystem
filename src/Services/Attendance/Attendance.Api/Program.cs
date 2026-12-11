@@ -1,3 +1,4 @@
+using BuildingBlocks.Data;
 using BuildingBlocks.Observability;
 using Attendance.Api.Data;
 using Attendance.Api.Endpoints;
@@ -43,7 +44,7 @@ var app = builder.Build();
 if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AttendanceContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<AttendanceContext>().MigrateWithRetryAsync();
 }
 
 app.UseExceptionHandler();

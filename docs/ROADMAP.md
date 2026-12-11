@@ -131,5 +131,41 @@ Audit.Api (generic consumer for every integration event, audit log + notificatio
 Then: Onboarding.Api (checklists from EmployeeCreated/Deactivated), Development.Api (OKR goals + training/certificates, mandatory courses
 for new hires), Engagement.Api (announcements + anonymous eNPS surveys). Fix: RabbitMQ queues prefixed per service (were competing consumers).
 
+Then: reference data in the database (Lookups + Settings tables, admin endpoints), starting data from JSON files in seed/ (only into empty tables).
+Angular reorganized into features/, layout/shell and shared/ components (page-header, stat-card, alerts).
+
+## Part F — Pilot-ready (level 2: a small company could use it)
+Goal: honest "a small team could run on this". One concept per phase.
+
+### Phase 17 — Startup resilience ✅ DONE
+Done: BuildingBlocks.Data.MigrateWithRetryAsync (exponential backoff, 10 attempts) in all 12 services; restart: unless-stopped on all containers.
+Tested: SQL Server restarted together with Employees + Identity -> "not ready" twice, ready on attempt 3 (was a crash).
+Build: services wait for their database (retry with backoff) instead of crashing when it starts slowly.
+Learn: transient faults at startup, EF Core execution strategies, container restart policies.
+
+### Phase 18 — Business-rule fixes
+Build: managers approve only their own team's expense claims; Leave gets an outbox (events saved with the leave in one Marten transaction).
+Learn: authorization on data (resource-based), the outbox pattern without MassTransit.
+
+### Phase 19 — Admin Settings page
+Build: Angular page to edit leave types, work week, lists and rules (uses the reference-data endpoints).
+Learn: building admin UIs on generic APIs.
+
+### Phase 20 — Password reset
+Build: forgot password -> email with a one-time link -> set a new password (ASP.NET Core Identity tokens), no user enumeration.
+Learn: token-based flows, secure password reset.
+
+### Phase 21 — Production configuration
+Build: docker-compose.prod.yml (Production environment, HTTPS on the UI/gateway, HSTS, security headers, no dev ports).
+Learn: environments, TLS termination, security headers.
+
+### Phase 22 — Backups and restore
+Build: backup + restore scripts for SQL Server, PostgreSQL, SQLite and uploaded files; documented restore test.
+Learn: RPO/RTO, logical vs physical backups, "a backup you never restored is not a backup".
+
+### Phase 23 — Test coverage for the newer services
+Build: unit + integration tests for Expenses, Assets, Onboarding, reference data; browser smoke test in CI.
+Learn: what to test where (unit vs integration vs end-to-end).
+
 ## Future ideas (README only)
-Performance reviews, multi-tenancy (SaaS), Kubernetes.
+Level 3 (real customers): country tax rules, SSO + MFA, encryption at rest, high availability, alerting, multi-tenancy (SaaS), Kubernetes.

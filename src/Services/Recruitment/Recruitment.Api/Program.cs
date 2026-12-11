@@ -1,3 +1,4 @@
+using BuildingBlocks.Data;
 using System.Text.Json.Serialization;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
@@ -40,7 +41,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<RecruitmentContext>();
-    await db.Database.MigrateAsync();
+    await db.MigrateWithRetryAsync();
     await db.SeedReferenceDataAsync(scope.ServiceProvider.GetRequiredService<SeedFiles>(), "recruitment.json"); // empty lists <- seed/reference
 }
 

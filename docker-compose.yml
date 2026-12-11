@@ -27,6 +27,7 @@ services:
   employees-db:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: employees-db
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${EMPLOYEES_DB_PASSWORD}
@@ -44,6 +45,7 @@ services:
   leave-db:
     image: postgres:18
     container_name: leave-db
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${LEAVE_DB_PASSWORD}
@@ -61,6 +63,7 @@ services:
   rabbitmq:
     image: rabbitmq:4-management   # "-management" = with the web UI
     container_name: rabbitmq
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: hrsystem
@@ -77,6 +80,7 @@ services:
   redis:
     image: redis:8-alpine
     container_name: redis
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     ports:
       - "6379:6379"
     healthcheck:
@@ -90,6 +94,7 @@ services:
   aspire-dashboard:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
     container_name: aspire-dashboard
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
     ports:
@@ -102,6 +107,7 @@ services:
       context: .             # the repo root, so the Dockerfile can see BuildingBlocks
       dockerfile: src/Services/Employees/Employees.Api/Dockerfile
     container_name: employees-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
@@ -124,6 +130,7 @@ services:
       context: .
       dockerfile: src/Services/Leave/Leave.Api/Dockerfile
     container_name: leave-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
@@ -143,6 +150,7 @@ services:
       context: .
       dockerfile: src/Services/LeavePolicy/LeavePolicy.Grpc/Dockerfile
     container_name: leavepolicy-grpc
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
@@ -157,6 +165,7 @@ services:
       context: .
       dockerfile: src/Services/Attendance/Attendance.Api/Dockerfile
     container_name: attendance-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
@@ -176,6 +185,7 @@ services:
       context: .
       dockerfile: src/Services/Payroll/Payroll.Api/Dockerfile
     container_name: payroll-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
@@ -199,6 +209,7 @@ services:
       context: .
       dockerfile: src/Services/Recruitment/Recruitment.Api/Dockerfile
     container_name: recruitment-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
@@ -219,6 +230,7 @@ services:
       context: .
       dockerfile: src/Services/Expenses/Expenses.Api/Dockerfile
     container_name: expenses-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
@@ -238,6 +250,7 @@ services:
       context: .
       dockerfile: src/Services/Assets/Assets.Api/Dockerfile
     container_name: assets-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
@@ -257,6 +270,7 @@ services:
       context: .
       dockerfile: src/Services/Audit/Audit.Api/Dockerfile
     container_name: audit-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
@@ -274,6 +288,7 @@ services:
       context: .
       dockerfile: src/Services/Onboarding/Onboarding.Api/Dockerfile
     container_name: onboarding-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
@@ -293,6 +308,7 @@ services:
       context: .
       dockerfile: src/Services/Development/Development.Api/Dockerfile
     container_name: development-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
@@ -312,6 +328,7 @@ services:
       context: .
       dockerfile: src/Services/Engagement/Engagement.Api/Dockerfile
     container_name: engagement-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
@@ -331,6 +348,7 @@ services:
       context: .
       dockerfile: src/Services/Identity/Identity.Api/Dockerfile
     container_name: identity-api
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
@@ -350,6 +368,7 @@ services:
       context: .
       dockerfile: src/ApiGateways/YarpApiGateway/Dockerfile
     container_name: yarp-gateway
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
@@ -389,6 +408,7 @@ services:
       context: .
       dockerfile: web/hr-ui/Dockerfile
     container_name: hr-ui
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     ports:
       - "4200:8080"          # http://localhost:4200 = the Angular app (it calls /api -> the gateway)
     depends_on:
@@ -401,6 +421,7 @@ services:
       context: .
       dockerfile: src/Services/Notifications/Notifications.Worker/Dockerfile
     container_name: notifications-worker
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     environment:
       DOTNET_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
@@ -425,6 +446,7 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     container_name: mailpit
+    restart: unless-stopped   # crashed or Docker restarted -> start again
     ports:
       - "127.0.0.1:8025:8025"   # web inbox (SMTP 1025 stays inside the Docker network)
 

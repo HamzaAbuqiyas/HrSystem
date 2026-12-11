@@ -1,3 +1,4 @@
+using BuildingBlocks.Data;
 using BuildingBlocks.Observability;
 using BuildingBlocks.Seeding;
 using LeavePolicy.Grpc.Data;
@@ -24,7 +25,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<LeavePolicyContext>();
-    await db.Database.MigrateAsync();
+    await db.MigrateWithRetryAsync();
     await LeavePolicySeeder.SeedAsync(db, scope.ServiceProvider.GetRequiredService<SeedFiles>()); // empty tables <- seed/reference/*.json
 }
 
