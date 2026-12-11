@@ -18,8 +18,11 @@ public static class Extensions
     {
         services.AddMassTransit(config =>
         {
-            // Queue names like "leave-approved-integration-event" instead of "LeaveApprovedIntegrationEvent".
-            config.SetKebabCaseEndpointNameFormatter();
+            // Queue names in kebab-case, PREFIXED with the service: "notifications-employee-created", "onboarding-employee-created".
+            // Without the prefix, two services with a consumer of the same class name share ONE queue -> they become
+            // competing consumers and each event reaches only one of them (publish/subscribe needs one queue PER service).
+            var service = (consumersAssembly ?? Assembly.GetEntryAssembly())?.GetName().Name?.Split('.')[0].ToLowerInvariant();
+            config.SetEndpointNameFormatter(new KebabCaseEndpointNameFormatter(service, includeNamespace: false));
 
             if (consumersAssembly is not null)
                 config.AddConsumers(consumersAssembly);
