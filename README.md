@@ -156,6 +156,11 @@ Open **https://localhost** (the browser warns about the self-signed certificate;
 - databases, RabbitMQ, Redis, the gateway, the dashboard and Mailpit have **no host port**
 - real email: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `PUBLIC_URL` in `.env`
 
+### Backups
+
+`./scripts/backup.sh` (all databases + files), `./scripts/restore-test.sh` (restore drill into throwaway containers),
+`./scripts/restore.sh backups/<timestamp>`. RPO/RTO, scheduling and the 3-2-1 rule: [docs/BACKUP.md](docs/BACKUP.md).
+
 ## 🧪 Tests
 
 ```bash

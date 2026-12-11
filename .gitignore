@@ -491,3 +491,6 @@ $RECYCLE.BIN/
 
 # TLS certificates and private keys (scripts/make-dev-cert.sh)
 certs/
+
+# Database / file backups (scripts/backup.sh): contain real data, never commit
+backups/

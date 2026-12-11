@@ -172,7 +172,10 @@ Tested: redirect, headers, closed ports, all pages over HTTPS with no CSP error,
 Build: docker-compose.prod.yml (Production environment, HTTPS on the UI/gateway, HSTS, security headers, no dev ports).
 Learn: environments, TLS termination, security headers.
 
-### Phase 22 — Backups and restore
+### Phase 22 — Backups and restore ✅ DONE
+Done: scripts/backup.sh (SQL Server BACKUP COPY_ONLY+CHECKSUM, pg_dump -Fc per database, SQLite volume copied while the container is paused, file volumes as .tgz, SHA256SUMS, keep 14),
+scripts/restore.sh (checksums first, type RESTORE, stop services, restore, empty Redis, start), scripts/restore-test.sh (drill into throwaway containers, compares 82 tables + files + SQLite integrity). docs/BACKUP.md (RPO/RTO, cron, 3-2-1).
+Drill passed: everything matches, restore 27 s.
 Build: backup + restore scripts for SQL Server, PostgreSQL, SQLite and uploaded files; documented restore test.
 Learn: RPO/RTO, logical vs physical backups, "a backup you never restored is not a backup".
 
