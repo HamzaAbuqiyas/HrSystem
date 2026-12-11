@@ -1,0 +1,13 @@
+{
+  "name": "hrsystem-e2e",
+  "private": true,
+  "description": "Browser smoke test: the whole stack (docker compose) seen through a real browser.",
+  "type": "module",
+  "scripts": {
+    "wait": "node wait-for-stack.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

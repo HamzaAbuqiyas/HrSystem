@@ -42,7 +42,9 @@ public static class AssetEndpoints
                 return Results.Conflict("An asset with this serial number already exists.");
 
             // Tag = type prefix + next number: LAP-0001, MON-0002...
-            var prefix = r.Type.ToString()[..3].ToUpperInvariant();
+            // Types are admin data: "TV" or "3D Printer" must work too (a test caught [..3] crashing on short names).
+            var letters = new string(r.Type.Where(char.IsLetterOrDigit).Take(3).ToArray()).ToUpperInvariant();
+            var prefix = letters.Length > 0 ? letters : "AST";
             var count = await db.Assets.CountAsync(a => a.Type == r.Type, ct);
             var asset = new Asset
             {

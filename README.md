@@ -164,8 +164,16 @@ Open **https://localhost** (the browser warns about the self-signed certificate;
 ## 🧪 Tests
 
 ```bash
-dotnet test HrSystem.slnx     # needs Docker running (Testcontainers)
+dotnet test HrSystem.slnx     # 115 tests; needs Docker running (Testcontainers)
 ```
+
+| Level | What | Where |
+|---|---|---|
+| Unit | domain rules, validators, calculators (no database) | `*.UnitTests` |
+| Integration | the real API in memory + a real database (Testcontainers), test JWTs, MassTransit test harness: rules, permissions, outbox, consumers, reference data | `*.IntegrationTests` |
+| End-to-end | the whole stack in Docker, 23 pages in a real browser (Playwright) | `tests/e2e` — runs in CI |
+
+Browser smoke test locally (stack running): `cd tests/e2e && npm ci && npx playwright install chromium && ADMIN_PASSWORD=... node smoke.mjs`
 
 ## 📸 Screenshots
 

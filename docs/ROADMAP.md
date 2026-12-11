@@ -179,7 +179,11 @@ Drill passed: everything matches, restore 27 s.
 Build: backup + restore scripts for SQL Server, PostgreSQL, SQLite and uploaded files; documented restore test.
 Learn: RPO/RTO, logical vs physical backups, "a backup you never restored is not a backup".
 
-### Phase 23 — Test coverage for the newer services
+### Phase 23 — Test coverage for the newer services ✅ DONE
+Done: tests/Common (TestJwt, FakeEmployeeDirectory, PostgresApiFactory, Eventually) linked into 3 new projects: Expenses (16: policy from reference data, team-only decisions, outbox, Payroll consumer idempotent; ReferenceData endpoints: seed, switch off, Min/Max, admin only),
+Assets (6: tags, assign/return history, auto-return on EmployeeDeactivated) and Onboarding (6: checklist from templates, duplicate event, task permissions, completion event). 115 tests in total.
+Bug found by a test + fixed: an admin-added short asset type ("TV") crashed tag creation (500). Flaky-test lesson: poll for the RESULT instead of the harness's inactivity-based waiting.
+tests/e2e: Playwright smoke test (3 public + 20 app pages, fails on JS/console errors and failed API calls) + CI job (compose up, wait for health, smoke, logs + screenshots on failure). Rehearsed locally on a fresh stack with .env.example: passed.
 Build: unit + integration tests for Expenses, Assets, Onboarding, reference data; browser smoke test in CI.
 Learn: what to test where (unit vs integration vs end-to-end).
 

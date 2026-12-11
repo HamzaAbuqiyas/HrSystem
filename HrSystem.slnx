@@ -62,11 +62,14 @@
     <Project Path="src/Services/Recruitment/Recruitment.Api/Recruitment.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Assets.IntegrationTests/Assets.IntegrationTests.csproj" />
     <Project Path="tests/Development.UnitTests/Development.UnitTests.csproj" />
     <Project Path="tests/Employees.IntegrationTests/Employees.IntegrationTests.csproj" />
     <Project Path="tests/Employees.UnitTests/Employees.UnitTests.csproj" />
     <Project Path="tests/Engagement.UnitTests/Engagement.UnitTests.csproj" />
+    <Project Path="tests/Expenses.IntegrationTests/Expenses.IntegrationTests.csproj" />
     <Project Path="tests/Leave.IntegrationTests/Leave.IntegrationTests.csproj" />
+    <Project Path="tests/Onboarding.IntegrationTests/Onboarding.IntegrationTests.csproj" />
     <Project Path="tests/Payroll.UnitTests/Payroll.UnitTests.csproj" />
     <Project Path="tests/Recruitment.UnitTests/Recruitment.UnitTests.csproj" />
   </Folder>

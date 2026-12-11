@@ -50,12 +50,12 @@ jobs:
       - run: npx ng build --configuration production
 
   docker:
-    name: Docker images build
+    name: Docker configuration
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # docker compose needs the variables; the example file has fake values (CI never runs the stack).
+      # docker compose needs the variables; the example file has fake values (fine for CI: the stack is thrown away).
       - name: Use example settings
         run: cp .env.example .env
 
@@ -65,5 +65,54 @@ jobs:
       - name: Validate the production override
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
 
-      - name: Build all images
-        run: docker compose build
+  # The WHOLE system, started like a user would (docker compose), checked through a real browser.
+  # It also builds every image, so a broken Dockerfile fails here.
+  e2e:
+    name: Browser smoke test (whole stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use example settings
+        run: cp .env.example .env
+
+      - name: Build and start the stack
+        run: docker compose up -d --build
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/e2e/package-lock.json
+
+      - name: Install Playwright + Chromium
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Wait until every service is healthy
+        working-directory: tests/e2e
+        run: node wait-for-stack.mjs
+
+      - name: Smoke test
+        working-directory: tests/e2e
+        run: ADMIN_PASSWORD="$(grep '^ADMIN_PASSWORD=' ../../.env | cut -d= -f2-)" node smoke.mjs
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker compose logs --no-color --tail 300 > compose-logs.txt
+
+      - name: Upload screenshots and logs (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure
+          path: |
+            tests/e2e/screenshots
+            compose-logs.txt
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
