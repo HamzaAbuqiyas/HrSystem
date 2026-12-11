@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip } from './models';
+import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip } from './models';
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -67,6 +67,12 @@ export class ApiService {
   }
   runPayroll(year: number, month: number) {
     return firstValueFrom(this.http.post<PayrollRunSummary>("/api/payroll/runs", { year, month }));
+  }
+  employeeStats() {
+    return firstValueFrom(this.http.get<EmployeeStats>("/api/employees/stats"));
+  }
+  leaveStats(year: number) {
+    return firstValueFrom(this.http.get<LeaveStats>(`/api/leaves/stats?year=${year}`));
   }
   myPayslips() {
     return firstValueFrom(this.http.get<Payslip[]>("/api/payroll/payslips/me"));

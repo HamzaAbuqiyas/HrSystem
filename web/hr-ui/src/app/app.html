@@ -9,7 +9,7 @@
       <a routerLink="/calendar" routerLinkActive="active">Calendar</a>
       @if (auth.isManagerOrAdmin()) { <a routerLink="/approvals" routerLinkActive="active">Approvals</a> }
       <a routerLink="/payslips" routerLinkActive="active">Payslips</a>
-      @if (auth.isAdmin()) { <a routerLink="/payroll" routerLinkActive="active">Payroll</a> }
+      @if (auth.isAdmin()) { <a routerLink="/payroll" routerLinkActive="active">Payroll</a> <a routerLink="/reports" routerLinkActive="active">Reports</a> }
     </nav>
     <span class="user">
       @if (auth.user()?.employeeId; as me) { <a [routerLink]="['/employees', me]">My profile</a> }

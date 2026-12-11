@@ -2,9 +2,10 @@
 
 [![CI](https://github.com/HamzaAbuqiyas/HrSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/HamzaAbuqiyas/HrSystem/actions/workflows/ci.yml)
 
-An HR system split into **7 independent .NET services** behind an API gateway, with an Angular front end.
-Employees, departments, leave requests with manager approval, leave entitlements, attendance (check-in / check-out),
-email notifications, login with roles. Everything runs with **one command** in Docker.
+An HR system split into **8 independent .NET services** behind an API gateway, with an Angular front end.
+Employee profiles and an org chart, leave requests with manager approval, leave balances counted in working days
+(weekends + public holidays), a team calendar, attendance (check-in / check-out), **monthly payroll with PDF payslips**,
+admin reports with charts, email notifications, login with roles. Everything runs with **one command** in Docker.
 
 It was built **one phase at a time** (see [`docs/ROADMAP.md`](docs/ROADMAP.md)), so each pattern is used where it makes sense
 rather than everywhere.
@@ -23,11 +24,15 @@ flowchart LR
     GW --> EMP["Employees.Api<br/>Clean Architecture · DDD · CQRS"]
     GW --> LV["Leave.Api<br/>Vertical Slice · Carter"]
     GW --> ATT["Attendance.Api<br/>Minimal API · Decorator"]
+    GW --> PAY["Payroll.Api<br/>Minimal API · QuestPDF"]
 
     LV -->|gRPC| LP["LeavePolicy.Grpc"]
+    PAY -->|"Refit (salaries)"| EMP
+    PAY -->|"Refit (unpaid days)"| LV
 
     EMP -. "EmployeeCreated (Outbox)" .-> MQ[(RabbitMQ)]
     LV -. "LeaveRequested / Approved / Rejected" .-> MQ
+    PAY -. "PayslipIssued (Outbox)" .-> MQ
     MQ -.-> NOT["Notifications.Worker"]
     NOT -->|Refit + service JWT| EMP
     NOT -->|login| ID
@@ -36,6 +41,7 @@ flowchart LR
     EMP --- SQL2[(SQL Server<br/>EmployeesDb)]
     LV --- PG1[(PostgreSQL<br/>Marten documents)]
     ATT --- PG2[(PostgreSQL<br/>attendancedb)]
+    PAY --- PG3[(PostgreSQL<br/>payrolldb)]
     ATT --- RD[(Redis cache)]
     NOT --- RD
     LP --- SL[(SQLite)]
@@ -47,8 +53,9 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 |---|---|---|---|
 | **Employees.Api** | Clean Architecture + DDD (value objects, aggregates, domain events) + CQRS with MediatR | SQL Server (EF Core) | publishes events through the **MassTransit Outbox** |
 | **Leave.Api** | Vertical Slice (one folder per feature), Minimal APIs + Carter | PostgreSQL as a document DB (Marten) | **gRPC** client of LeavePolicy, publishes events |
-| **LeavePolicy.Grpc** | small gRPC server (Protobuf contract) | SQLite (EF Core) | — |
+| **LeavePolicy.Grpc** | small gRPC server (Protobuf contract): entitlements, weekend days, public holidays | SQLite (EF Core) | — |
 | **Attendance.Api** | Minimal APIs, cached repository **decorator** (cache-aside) | PostgreSQL (EF Core) + Redis | — |
+| **Payroll.Api** | Minimal APIs, pure calculator (unit tested), PDF payslips with **QuestPDF**, token propagation | PostgreSQL (EF Core) | Refit to Employees + Leave, publishes `PayslipIssued` through the **Outbox** |
 | **Identity.Api** | ASP.NET Core Identity, issues JWTs with roles | SQL Server (EF Core) | — |
 | **Notifications.Worker** | background worker, no HTTP endpoints | Redis (idempotency) | consumes RabbitMQ events, calls Employees with **Refit** |
 | **YarpApiGateway** | reverse proxy: routes, auth, rate limiting | — | the only public API entry |
@@ -67,6 +74,9 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 - **Errors** — one `ProblemDetails` shape for every error (global `IExceptionHandler`), health checks on every service.
 - **Observability** — OpenTelemetry → .NET Aspire dashboard: one request = one trace across 6 services.
 - **Tests** — unit tests (domain + validators) and integration tests with **Testcontainers** (real SQL Server / PostgreSQL), MassTransit test harness and a fake gRPC client.
+- **HR features** — employee profiles (job title, phone, birth date, salary visible only to Admin / the employee themself), recursive **org chart**, leave **balance** per type, leave counted in **working days**, month **team calendar** with holidays, admin-managed public holidays.
+- **Payroll** — one run per month (`409` on a second try): salary from Employees, unpaid leave days from Leave, social security + income tax rates from configuration, payslip **PDF**, email to every employee.
+- **Reports** — KPI tiles and charts (headcount and payroll by department, leave days per month by type, hires), color-blind-safe palette, hover tooltips, table view.
 - **CI** — GitHub Actions: build, all tests, Angular build, Docker images.
 
 ## 🚀 Run it (one command)
@@ -106,6 +116,18 @@ dotnet test HrSystem.slnx     # needs Docker running (Testcontainers)
 |---|---|
 | ![Employees](docs/screenshots/06-employees-admin.png) | ![Trace](docs/screenshots/07-trace.png) |
 
+| Admin: reports | Team calendar |
+|---|---|
+| ![Reports](docs/screenshots/10-reports.png) | ![Calendar](docs/screenshots/09-calendar.png) |
+
+| Admin: payroll | Org chart |
+|---|---|
+| ![Payroll](docs/screenshots/11-payroll.png) | ![Org chart](docs/screenshots/08-org-chart.png) |
+
+| Employee: leave balance | Employee: profile |
+|---|---|
+| ![Balance](docs/screenshots/12-leave-balance.png) | ![Profile](docs/screenshots/14-profile.png) |
+
 ## 📁 Structure
 
 ```
@@ -118,6 +140,7 @@ src/
     Leave/       Leave.Api (Features/RequestLeave, ApproveLeave, ...)
     LeavePolicy/ LeavePolicy.Grpc (Protos/leavepolicy.proto)
     Attendance/  Attendance.Api
+    Payroll/     Payroll.Api
     Identity/    Identity.Api
     Notifications/ Notifications.Worker
   ApiGateways/YarpApiGateway
@@ -128,12 +151,12 @@ docs/                             ROADMAP.md, LEARNING.md, screenshots
 
 ## 🛠️ Tech stack
 C# · .NET 10 · ASP.NET Core (controllers + Minimal APIs) · Carter · MediatR · FluentValidation · Mapster · EF Core ·
-SQL Server · PostgreSQL · Marten · SQLite · gRPC / Protobuf · RabbitMQ · MassTransit · Refit · Polly · Redis · Scrutor ·
+SQL Server · PostgreSQL · Marten · SQLite · gRPC / Protobuf · RabbitMQ · MassTransit · Refit · Polly · Redis · Scrutor · QuestPDF ·
 ASP.NET Core Identity · JWT · YARP · OpenTelemetry · .NET Aspire dashboard · xUnit · Testcontainers ·
 Angular 22 · nginx · Docker · docker compose · GitHub Actions
 
 ## 🔮 Future ideas
-Payroll service · multi-tenancy (SaaS) · Kubernetes · real email sending · refresh tokens.
+Performance reviews · multi-tenancy (SaaS) · Kubernetes · real email sending · refresh tokens.
 
 ---
 

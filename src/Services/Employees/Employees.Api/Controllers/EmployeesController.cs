@@ -32,6 +32,12 @@ public class EmployeesController(ISender sender) : ControllerBase
         return Ok(HideSalaryIfNotAllowed(employee));
     }
 
+    // GET /api/employees/stats  -> numbers for the reports page (salaries inside: Admin only)
+    [Authorize(Policy = Policies.AdminOnly)]
+    [HttpGet("stats")]
+    public async Task<IActionResult> GetStats(CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new GetEmployeeStatsQuery(DateOnly.FromDateTime(DateTime.UtcNow)), cancellationToken));
+
     // GET /api/employees/org-chart  -> the company as a tree (who reports to whom)
     [HttpGet("org-chart")]
     public async Task<IActionResult> GetOrgChart(CancellationToken cancellationToken) =>

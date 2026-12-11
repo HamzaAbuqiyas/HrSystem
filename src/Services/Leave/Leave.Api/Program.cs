@@ -41,6 +41,7 @@ builder.Services.AddScoped<RejectLeaveHandler>();
 builder.Services.AddScoped<CancelLeaveHandler>();
 builder.Services.AddScoped<GetLeaveBalanceHandler>();
 builder.Services.AddScoped<GetLeaveCalendarHandler>();
+builder.Services.AddScoped<Leave.Api.Features.GetLeaveStats.GetLeaveStatsHandler>();
 builder.Services.AddScoped<Leave.Api.Features.GetPayrollSummary.GetPayrollSummaryHandler>();
 
 // Working days (weekends + public holidays from LeavePolicy), cached in memory.

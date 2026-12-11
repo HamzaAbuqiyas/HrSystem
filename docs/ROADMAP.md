@@ -121,5 +121,9 @@ Not done (optional): a live deployment.
 GitHub Actions (build + tests on every push), README with architecture diagram,
 screenshots, "how to run" with one command. Optional: deploy for a live link.
 
+## Extra features (after phase 16, 2026-12-11)
+Employee profile + org chart; leave balance, working days, public holidays, team calendar;
+Payroll.Api (monthly runs, payslips, QuestPDF, outbox + email); admin reports with charts.
+
 ## Future ideas (README only)
-Payroll service, multi-tenancy (SaaS), Kubernetes.
+Performance reviews, multi-tenancy (SaaS), Kubernetes.

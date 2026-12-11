@@ -86,3 +86,10 @@ export interface Payslip {
   baseSalary: number; workingDays: number; unpaidDays: number; unpaidDeduction: number; grossPay: number; socialSecurity: number; incomeTax: number; netPay: number;
 }
 export interface PayrollRunDetails { summary: PayrollRunSummary; payslips: Payslip[]; }
+
+export interface DepartmentStats { department: string; headcount: number; monthlyPayroll: number; averageSalary: number; }
+export interface EmployeeStats {
+  activeEmployees: number; inactiveEmployees: number; departments: number; monthlyPayroll: number; averageTenureYears: number;
+  byDepartment: DepartmentStats[]; hiresLast12Months: { year: number; month: number; hires: number }[];
+}
+export interface LeaveStats { year: number; pendingRequests: number; onLeaveToday: number; byMonth: { month: number; annual: number; sick: number; unpaid: number }[]; }
