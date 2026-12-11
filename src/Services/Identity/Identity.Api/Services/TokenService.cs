@@ -9,6 +9,9 @@ namespace Identity.Api.Services;
 
 public record TokenResult(string AccessToken, DateTime ExpiresAtUtc);
 
+// What login and refresh return: a short access token + a long refresh token.
+public record AuthResponse(string AccessToken, DateTime ExpiresAtUtc, string RefreshToken, DateTime RefreshTokenExpiresAtUtc);
+
 // Builds the JWT: header.payload.signature
 // payload = the "claims" (who you are + your roles). Signed with the secret key, so nobody can change it.
 public class TokenService(IConfiguration configuration, TimeProvider clock)
@@ -16,7 +19,7 @@ public class TokenService(IConfiguration configuration, TimeProvider clock)
     public TokenResult CreateToken(ApplicationUser user, IEnumerable<string> roles)
     {
         var jwt = configuration.GetSection("Jwt");
-        var expires = clock.GetUtcNow().UtcDateTime.AddMinutes(jwt.GetValue("ExpiryMinutes", 60));
+        var expires = clock.GetUtcNow().UtcDateTime.AddMinutes(jwt.GetValue("ExpiryMinutes", 15));
 
         var claims = new List<Claim>
         {

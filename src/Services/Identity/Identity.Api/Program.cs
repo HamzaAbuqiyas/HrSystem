@@ -30,6 +30,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<RefreshTokenService>();
 
 // Identity also READS tokens (for /me and the admin endpoints).
 builder.Services.AddJwtAuthentication(builder.Configuration);

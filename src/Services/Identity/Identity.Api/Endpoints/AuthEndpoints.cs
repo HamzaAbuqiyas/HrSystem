@@ -8,11 +8,21 @@ namespace Identity.Api.Endpoints;
 
 public record RegisterRequest(string Email, string Password, Guid? EmployeeId);
 public record LoginRequest(string Email, string Password);
+public record RefreshRequest(string RefreshToken);
 public record AssignRoleRequest(string Role);
 public record UserResponse(string Id, string Email, Guid? EmployeeId, IList<string> Roles);
 
 public static class AuthEndpoints
 {
+    private static async Task<AuthResponse> CreateAuthResponseAsync(ApplicationUser user, UserManager<ApplicationUser> userManager,
+        TokenService tokens, RefreshTokenService refreshTokens, CancellationToken ct)
+    {
+        var roles = await userManager.GetRolesAsync(user);
+        var access = tokens.CreateToken(user, roles);
+        var refresh = await refreshTokens.IssueAsync(user.Id, ct);
+        return new AuthResponse(access.AccessToken, access.ExpiresAtUtc, refresh.Token, refresh.ExpiresAtUtc);
+    }
+
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/auth");
@@ -32,7 +42,7 @@ public static class AuthEndpoints
         }).RequireAuthorization(Policies.AdminOnly);
 
         // POST /api/auth/login  -> a JWT
-        group.MapPost("/login", async (LoginRequest request, UserManager<ApplicationUser> userManager, TokenService tokens) =>
+        group.MapPost("/login", async (LoginRequest request, UserManager<ApplicationUser> userManager, TokenService tokens, RefreshTokenService refreshTokens, CancellationToken ct) =>
         {
             var user = await userManager.FindByEmailAsync(request.Email);
 
@@ -47,8 +57,37 @@ public static class AuthEndpoints
             }
 
             await userManager.ResetAccessFailedCountAsync(user);
+            return Results.Ok(await CreateAuthResponseAsync(user, userManager, tokens, refreshTokens, ct));
+        }).AllowAnonymous();
+
+        // POST /api/auth/refresh  { refreshToken }  -> a NEW access token + a NEW refresh token (the old one dies).
+        // Anonymous: the access token is probably expired, that's the whole point.
+        group.MapPost("/refresh", async (RefreshRequest request, UserManager<ApplicationUser> userManager, TokenService tokens,
+            RefreshTokenService refreshTokens, CancellationToken ct) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.RefreshToken))
+                return Results.Unauthorized();
+
+            var rotated = await refreshTokens.RotateAsync(request.RefreshToken, ct);
+            if (rotated is null)
+                return Results.Unauthorized();
+
+            var user = await userManager.FindByIdAsync(rotated.Value.UserId);
+            if (user is null || await userManager.IsLockedOutAsync(user))
+                return Results.Unauthorized();
+
+            // Roles are read AGAIN: a new role (or a removed one) shows up at the next refresh.
             var roles = await userManager.GetRolesAsync(user);
-            return Results.Ok(tokens.CreateToken(user, roles));
+            var access = tokens.CreateToken(user, roles);
+            return Results.Ok(new AuthResponse(access.AccessToken, access.ExpiresAtUtc, rotated.Value.NewToken.Token, rotated.Value.NewToken.ExpiresAtUtc));
+        }).AllowAnonymous();
+
+        // POST /api/auth/logout  { refreshToken }  -> that refresh token stops working.
+        group.MapPost("/logout", async (RefreshRequest request, RefreshTokenService refreshTokens, CancellationToken ct) =>
+        {
+            if (!string.IsNullOrWhiteSpace(request.RefreshToken))
+                await refreshTokens.RevokeAsync(request.RefreshToken, ct);
+            return Results.NoContent();
         }).AllowAnonymous();
 
         // GET /api/auth/me  -> who am I? (needs a token)

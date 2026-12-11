@@ -68,7 +68,7 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 - **Sync + async communication** — gRPC between Leave and LeavePolicy; RabbitMQ + MassTransit for events; Refit for REST.
 - **Domain events vs integration events** — `EmployeeHired` stays inside Employees; `EmployeeCreatedIntegrationEvent` goes to other services.
 - **Reliability** — transactional **Outbox** (an employee saved while RabbitMQ is down is still announced later), message retry, **idempotent consumers** (Redis `SET NX`), **Polly** retry / timeout / circuit breaker on HTTP and gRPC clients (Leave answers `503`, not `500`, when LeavePolicy is down).
-- **Security** — JWT with roles (Admin / Manager / Employee / Service), secure by default (every endpoint needs a token unless marked anonymous), employees can only request their own leave, managers approve, a service account for Notifications. Passwords and keys only in `.env` / User Secrets, never in git.
+- **Security** — short JWTs (15 min) + **refresh tokens** (7 days, stored hashed, rotated on every use, reuse = stolen = all of the user's tokens revoked; the Angular interceptor refreshes silently on a 401), roles (Admin / Manager / Employee / Service), secure by default (every endpoint needs a token unless marked anonymous), employees can only request their own leave, managers approve, a service account for Notifications. Passwords and keys only in `.env` / User Secrets, never in git.
 - **Edge** — YARP gateway with JWT check and a fixed-window rate limiter (`429`).
 - **Caching** — Redis cache-aside through a repository decorator (Scrutor), invalidated on writes.
 - **Errors** — one `ProblemDetails` shape for every error (global `IExceptionHandler`), health checks on every service.
@@ -157,7 +157,7 @@ ASP.NET Core Identity · JWT · YARP · OpenTelemetry · .NET Aspire dashboard �
 Angular 22 · nginx · Docker · docker compose · GitHub Actions
 
 ## 🔮 Future ideas
-Performance reviews · multi-tenancy (SaaS) · Kubernetes · refresh tokens.
+Performance reviews · multi-tenancy (SaaS) · Kubernetes.
 
 ---
 

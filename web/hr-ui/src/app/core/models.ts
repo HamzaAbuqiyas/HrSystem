@@ -1,6 +1,6 @@
 // The shapes of the JSON our APIs return (same names as the C# DTOs, in camelCase).
 
-export interface TokenResponse { accessToken: string; expiresAtUtc: string; }
+export interface TokenResponse { accessToken: string; expiresAtUtc: string; refreshToken: string; refreshTokenExpiresAtUtc: string; }
 
 export interface CurrentUser {
   sub: string;
