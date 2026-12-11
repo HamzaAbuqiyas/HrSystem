@@ -33,5 +33,6 @@ export const NAV: NavGroup[] = [
     { label: 'Surveys', route: '/surveys', icon: 'poll' },
     { label: 'Equipment', route: '/assets', icon: 'laptop' },
     { label: 'Audit log', route: '/audit', icon: 'shield', show: 'admin' },
+    { label: 'Settings', route: '/settings', icon: 'sliders', show: 'admin' },
   ] },
 ];

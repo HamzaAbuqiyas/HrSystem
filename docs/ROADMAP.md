@@ -150,7 +150,9 @@ Tested live: RabbitMQ down -> leave request 201, message stored; RabbitMQ back -
 Build: managers approve only their own team's expense claims; Leave gets an outbox (events saved with the leave in one Marten transaction).
 Learn: authorization on data (resource-based), the outbox pattern without MassTransit.
 
-### Phase 19 — Admin Settings page
+### Phase 19 — Admin Settings page ✅ DONE
+Done: features/admin/settings (admin only, nav "Settings"): 3 tabs. Leave (types: days, paid, offered; add type; work week), Lists (6 lookup kinds from 6 services: add, switch off/on), Rules (settings of 4 services, Min/Max checked by the API). First component with its own CSS file.
+Tested in a browser: switch off/on, out-of-range value -> error shown, save + restore.
 Build: Angular page to edit leave types, work week, lists and rules (uses the reference-data endpoints).
 Learn: building admin UIs on generic APIs.
 

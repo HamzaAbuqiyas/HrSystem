@@ -1,0 +1,14 @@
+/* Styles used ONLY by the Settings page (Angular scopes them to this component). */
+.inline-form { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .75rem; }
+.inline-form input:not([type=checkbox]) { flex: 1; min-width: 140px; }
+input.num { max-width: 110px; }
+label.check { display: inline-flex; flex-direction: row; align-items: center; gap: .35rem; font-weight: 500; }
+.day-picks { display: flex; gap: 1rem; flex-wrap: wrap; margin: .75rem 0 1rem; }
+.lookup-list li { display: flex; justify-content: space-between; align-items: center; padding: .4rem 0; border-bottom: 1px solid var(--border); }
+.lookup-list li.muted span { text-decoration: line-through; }
+.setting { margin-top: 1rem; }
+.setting label { display: block; font-weight: 500; }
+.setting small { display: block; margin-top: .2rem; }
+tr.muted td { color: var(--text-3); }
+label.check { margin: 0; }                 /* global labels have a bottom margin (they sit above inputs) */
+.day-picks + button { width: auto; }

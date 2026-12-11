@@ -25,5 +25,6 @@ export const routes: Routes = [
   { path: 'training', canActivate: [authGuard], loadComponent: () => import('./features/growth/training/training').then(m => m.TrainingPage) },
   { path: 'news', canActivate: [authGuard], loadComponent: () => import('./features/company/news/news').then(m => m.NewsPage) },
   { path: 'surveys', canActivate: [authGuard], loadComponent: () => import('./features/company/surveys/surveys').then(m => m.SurveysPage) },
+  { path: 'settings', canActivate: [authGuard, adminGuard], loadComponent: () => import('./features/admin/settings/settings').then(m => m.SettingsPage) },
   { path: '**', redirectTo: '' },
 ];

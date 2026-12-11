@@ -1,0 +1,93 @@
+<app-page-header title="Settings" subtitle="Company lists and rules. Changes apply immediately: no deployment needed.">
+  <div class="seg">
+    <button [class.on]="tab() === 'leave'" (click)="show('leave')">Leave</button>
+    <button [class.on]="tab() === 'lists'" (click)="show('lists')">Lists</button>
+    <button [class.on]="tab() === 'rules'" (click)="show('rules')">Rules</button>
+  </div>
+</app-page-header>
+<app-alerts [error]="error()" [success]="message()" />
+
+@switch (tab()) {
+  @case ('leave') {
+    <section class="card">
+      <h3>Leave types</h3>
+      <p class="muted">Unpaid types are deducted by payroll. Switch a type off instead of deleting it: old requests keep their type.</p>
+      <div class="table-scroll">
+        <table class="compact">
+          <thead><tr><th>Type</th><th>Days / year</th><th>Paid</th><th>Offered</th><th></th></tr></thead>
+          <tbody>
+            @for (t of leaveTypes(); track t.name) {
+              <tr [class.muted]="!t.isActive">
+                <td><b>{{ t.name }}</b></td>
+                <td><input type="number" min="0" max="365" class="num" [(ngModel)]="t.daysPerYear" [name]="'d' + t.name" [attr.aria-label]="t.name + ' days per year'" /></td>
+                <td><input type="checkbox" [(ngModel)]="t.isPaid" [name]="'p' + t.name" [attr.aria-label]="t.name + ' is paid'" /></td>
+                <td><input type="checkbox" [(ngModel)]="t.isActive" [name]="'a' + t.name" [attr.aria-label]="t.name + ' is offered'" /></td>
+                <td class="actions"><button class="small" (click)="saveLeaveType(t)">Save</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <form class="inline-form" (ngSubmit)="addLeaveType()">
+        <input name="ln" [(ngModel)]="newType.name" placeholder="New type, e.g. Maternity" maxlength="50" required aria-label="New leave type name" />
+        <input name="ld" type="number" min="0" max="365" class="num" [(ngModel)]="newType.daysPerYear" aria-label="Days per year" />
+        <label class="check"><input type="checkbox" name="lp" [(ngModel)]="newType.isPaid" /> Paid</label>
+        <button type="submit" class="small">Add type</button>
+      </form>
+    </section>
+
+    <section class="card narrow">
+      <h3>Work week</h3>
+      <p class="muted">Weekend days don't count as leave days. Public holidays are managed on the <a routerLink="/calendar">team calendar</a>.</p>
+      <div class="day-picks">
+        @for (d of days; track d) {
+          <label class="check"><input type="checkbox" [checked]="weekend().includes(d)" (change)="toggleWeekend(d)" /> {{ d.slice(0, 3) }}</label>
+        }
+      </div>
+      <button class="small" (click)="saveWeekend()">Save work week</button>
+    </section>
+  }
+
+  @case ('lists') {
+    <div class="grid">
+      @for (l of lists(); track l.kind) {
+        <section class="card">
+          <h3>{{ l.title }}</h3>
+          <ul class="plain lookup-list">
+            @for (item of l.items; track item.id) {
+              <li [class.muted]="!item.isActive">
+                <span>{{ label(item.name) }}</span>
+                <label class="check small-note"><input type="checkbox" [checked]="item.isActive" (change)="toggleItem(l, item)" /> offered</label>
+              </li>
+            } @empty { <li class="muted">Nothing yet.</li> }
+          </ul>
+          <form class="inline-form" (ngSubmit)="addItem(l)">
+            <input [name]="'n' + l.kind" [(ngModel)]="l.newName" placeholder="Add…" maxlength="50" required [attr.aria-label]="'New ' + l.title" />
+            <button type="submit" class="small">Add</button>
+          </form>
+        </section>
+      }
+    </div>
+  }
+
+  @case ('rules') {
+    <div class="grid">
+      @for (g of rules(); track g.service) {
+        <section class="card">
+          <h3>{{ g.title }}</h3>
+          @for (s of g.settings; track s.key) {
+            <form class="setting" (ngSubmit)="saveSetting(g, s)">
+              <label>{{ s.description }}
+                <span class="inline-form">
+                  <input [name]="s.key" [(ngModel)]="s.draft" class="num" required />
+                  <button type="submit" class="small" [disabled]="s.draft === s.value">Save</button>
+                </span>
+              </label>
+              <small class="muted">{{ s.key }}@if (s.min !== null) { · allowed {{ s.min }} – {{ s.max }} }</small>
+            </form>
+          } @empty { <p class="muted">No settings.</p> }
+        </section>
+      }
+    </div>
+  }
+}
