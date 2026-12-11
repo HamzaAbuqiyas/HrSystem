@@ -17,3 +17,6 @@ public record PerformanceReviewSubmittedIntegrationEvent(
     int Year,
     int Quarter,
     string ReviewerName) : IntegrationEvent;
+
+// Published by Recruitment when someone applies on the careers page (Notifications sends a confirmation email).
+public record CandidateAppliedIntegrationEvent(Guid CandidateId, string FullName, string Email, string JobTitle) : IntegrationEvent;

@@ -268,6 +268,10 @@ namespace Payroll.Api.Data.Migrations
                     b.Property<Guid>("PayrollRunId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("Reimbursements")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<decimal>("SocialSecurity")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");

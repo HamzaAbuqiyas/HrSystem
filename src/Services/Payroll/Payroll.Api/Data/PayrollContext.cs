@@ -26,7 +26,7 @@ public class PayrollContext(DbContextOptions<PayrollContext> options) : DbContex
             e.Property(p => p.JobTitle).HasMaxLength(100);
             e.Property(p => p.DepartmentName).HasMaxLength(100);
             foreach (var money in new[] { nameof(Payslip.BaseSalary), nameof(Payslip.UnpaidDeduction), nameof(Payslip.GrossPay),
-                         nameof(Payslip.SocialSecurity), nameof(Payslip.IncomeTax), nameof(Payslip.NetPay) })
+                         nameof(Payslip.SocialSecurity), nameof(Payslip.IncomeTax), nameof(Payslip.NetPay), nameof(Payslip.Reimbursements) })
                 e.Property(money).HasPrecision(18, 2);
         });
 

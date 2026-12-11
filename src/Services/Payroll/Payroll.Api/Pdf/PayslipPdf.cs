@@ -60,6 +60,8 @@ public static class PayslipPdf
                     Line("Gross pay", p.GrossPay, bold: true);
                     Line("Social security", p.SocialSecurity, minus: true);
                     Line("Income tax", p.IncomeTax, minus: true);
+                    if (p.Reimbursements > 0)
+                        Line("Expense reimbursements (not taxed)", p.Reimbursements);
                 });
 
                 col.Item().AlignRight().Background(Colors.Blue.Lighten5).Padding(12)

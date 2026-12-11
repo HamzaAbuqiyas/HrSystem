@@ -17,6 +17,7 @@ public class RunPayrollService(
     PayrollContext db,
     IEmployeesApi employeesApi,
     ILeaveApi leaveApi,
+    IExpensesApi expensesApi,
     IPublishEndpoint publishEndpoint,
     IOptions<PayrollOptions> options,
     TimeProvider clock,
@@ -39,6 +40,8 @@ public class RunPayrollService(
         var employees = await employeesApi.GetEmployeesAsync(cancellationToken);           // active employees only
         var leave = await leaveApi.GetPayrollSummaryAsync(year, month, cancellationToken);
         var unpaid = leave.Unpaid.ToDictionary(u => u.EmployeeId, u => u.Days);
+        var reimbursements = (await expensesApi.GetReimbursementsAsync(year, month, cancellationToken)).ToDictionary(r => r.EmployeeId);
+        var paidClaimIds = new List<Guid>();
 
         var run = new PayrollRun
         {
@@ -60,11 +63,23 @@ public class RunPayrollService(
                 UnpaidDeduction = amounts.UnpaidDeduction, GrossPay = amounts.GrossPay, SocialSecurity = amounts.SocialSecurity,
                 IncomeTax = amounts.IncomeTax, NetPay = amounts.NetPay
             };
+
+            // Expense claims are paid back ON TOP of the net salary (it's the employee's own money: no tax).
+            if (reimbursements.TryGetValue(e.Id, out var refund))
+            {
+                payslip.Reimbursements = refund.Total;
+                payslip.NetPay += refund.Total;
+                paidClaimIds.AddRange(refund.ClaimIds);
+            }
             run.Payslips.Add(payslip);
 
             // With the bus outbox this does NOT go to RabbitMQ yet: it's saved with the payslips below.
             await publishEndpoint.Publish(new PayslipIssuedIntegrationEvent(payslip.Id, e.Id, year, month, payslip.NetPay), cancellationToken);
         }
+
+        // Tell Expenses which claims were paid (it marks them Paid). Saved in the outbox with the run.
+        if (paidClaimIds.Count > 0)
+            await publishEndpoint.Publish(new ExpensesReimbursedIntegrationEvent(run.Id, year, month, paidClaimIds), cancellationToken);
 
         db.Runs.Add(run);
         await db.SaveChangesAsync(cancellationToken); // run + payslips + outbox messages: all or nothing

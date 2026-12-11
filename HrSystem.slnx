@@ -13,14 +13,23 @@
     <Project Path="src/BuildingBlocks/BuildingBlocks.csproj" />
   </Folder>
   <Folder Name="/src/Services/" />
+  <Folder Name="/src/Services/Assets/">
+    <Project Path="src/Services/Assets/Assets.Api/Assets.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Attendance/">
     <Project Path="src/Services/Attendance/Attendance.Api/Attendance.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Audit/">
+    <Project Path="src/Services/Audit/Audit.Api/Audit.Api.csproj" />
   </Folder>
   <Folder Name="/src/Services/Employees/">
     <Project Path="src/Services/Employees/Employees.Api/Employees.Api.csproj" />
     <Project Path="src/Services/Employees/Employees.Application/Employees.Application.csproj" />
     <Project Path="src/Services/Employees/Employees.Domain/Employees.Domain.csproj" />
     <Project Path="src/Services/Employees/Employees.Infrastructure/Employees.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Expenses/">
+    <Project Path="src/Services/Expenses/Expenses.Api/Expenses.Api.csproj" />
   </Folder>
   <Folder Name="/src/Services/Identity/">
     <Project Path="src/Services/Identity/Identity.Api/Identity.Api.csproj" />
@@ -36,6 +45,9 @@
   </Folder>
   <Folder Name="/src/Services/Payroll/">
     <Project Path="src/Services/Payroll/Payroll.Api/Payroll.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Recruitment/">
+    <Project Path="src/Services/Recruitment/Recruitment.Api/Recruitment.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Employees.IntegrationTests/Employees.IntegrationTests.csproj" />

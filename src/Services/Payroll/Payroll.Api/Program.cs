@@ -30,6 +30,10 @@ builder.Services.AddRefitClient<IEmployeesApi>()
     .ConfigureHttpClient(c => c.BaseAddress = new Uri(builder.Configuration["ApiSettings:EmployeesUrl"]!))
     .AddHttpMessageHandler<ForwardTokenHandler>()
     .AddStandardResilienceHandler();
+builder.Services.AddRefitClient<IExpensesApi>()
+    .ConfigureHttpClient(c => c.BaseAddress = new Uri(builder.Configuration["ApiSettings:ExpensesUrl"]!))
+    .AddHttpMessageHandler<ForwardTokenHandler>()
+    .AddStandardResilienceHandler();
 builder.Services.AddRefitClient<ILeaveApi>()
     .ConfigureHttpClient(c => c.BaseAddress = new Uri(builder.Configuration["ApiSettings:LeaveUrl"]!))
     .AddHttpMessageHandler<ForwardTokenHandler>()

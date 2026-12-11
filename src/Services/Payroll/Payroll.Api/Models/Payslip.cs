@@ -21,5 +21,6 @@ public class Payslip
     public decimal GrossPay { get; set; }
     public decimal SocialSecurity { get; set; }
     public decimal IncomeTax { get; set; }
+    public decimal Reimbursements { get; set; }   // approved expense claims, paid back (no tax on them)
     public decimal NetPay { get; set; }
 }

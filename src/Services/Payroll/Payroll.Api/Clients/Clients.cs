@@ -35,3 +35,11 @@ public class ForwardTokenHandler(IHttpContextAccessor httpContextAccessor) : Del
         return base.SendAsync(request, cancellationToken);
     }
 }
+
+public interface IExpensesApi
+{
+    [Get("/api/expenses/payroll")]
+    Task<List<EmployeeReimbursement>> GetReimbursementsAsync(int year, int month, CancellationToken cancellationToken = default);
+}
+
+public record EmployeeReimbursement(Guid EmployeeId, decimal Total, List<Guid> ClaimIds);
