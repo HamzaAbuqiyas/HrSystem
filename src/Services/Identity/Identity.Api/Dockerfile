@@ -20,5 +20,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 EXPOSE 8080
+# Folder for the data-protection keys (a volume is mounted here; it copies this owner, so "app" can write).
+RUN mkdir -p /app/keys && chown app:app /app/keys
 USER app
 ENTRYPOINT ["dotnet", "Identity.Api.dll"]

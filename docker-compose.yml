@@ -362,10 +362,13 @@ services:
       Email__SmtpHost: "mailpit"
       Email__SmtpPort: "1025"
       Email__AppUrl: "http://localhost:4200"   # the link in the email opens the UI
+      DataProtection__KeysPath: /app/keys      # reset-token keys survive a rebuild (volume below)
       <<: *jwt
     depends_on:
       employees-db:
         condition: service_healthy
+    volumes:
+      - identity-keys:/app/keys
 
   # ---------- Gateway: the ONLY door from outside (the APIs above have no "ports") ----------
 
@@ -457,6 +460,7 @@ services:
       - "127.0.0.1:8025:8025"   # web inbox (SMTP 1025 stays inside the Docker network)
 
 volumes:
+  identity-keys:
   employees-files:
   employees-db-data:
   leave-db-data:

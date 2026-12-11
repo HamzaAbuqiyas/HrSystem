@@ -140,6 +140,22 @@ As admin: create a department, hire employees (pick a manager), then create logi
 
 Stop: `docker compose down` (data is kept) — reset everything: `docker compose down -v`.
 
+### Production-style run (HTTPS)
+
+```bash
+./scripts/make-dev-cert.sh                                               # once: self-signed cert for localhost in ./certs
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
+
+Open **https://localhost** (the browser warns about the self-signed certificate; on a server, put a real one in `certs/`).
+`docker-compose.prod.yml` layers on top of the normal file:
+
+- every .NET service runs as **Production** (no OpenAPI page, no exception details in error responses)
+- **one public door**: nginx on 80/443 terminates TLS, redirects HTTP → HTTPS, adds **HSTS** and security headers
+  (Content-Security-Policy, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)
+- databases, RabbitMQ, Redis, the gateway, the dashboard and Mailpit have **no host port**
+- real email: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USE_TLS`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `PUBLIC_URL` in `.env`
+
 ## 🧪 Tests
 
 ```bash

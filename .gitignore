@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+
+# TLS certificates and private keys (scripts/make-dev-cert.sh)
+certs/

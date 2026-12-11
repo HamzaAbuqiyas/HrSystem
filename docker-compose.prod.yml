@@ -1,0 +1,65 @@
+# PRODUCTION-STYLE run. Layered ON TOP of docker-compose.yml (later files override earlier ones):
+#
+#   ./scripts/make-dev-cert.sh            (once: a self-signed certificate for localhost, in ./certs)
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#   -> https://localhost   (http://localhost redirects there)
+#
+# What changes compared to development:
+#   - every .NET service runs as Production (no OpenAPI page, no exception details in errors)
+#   - ONE public entry: nginx on 80/443 with TLS + HSTS + security headers. Databases, RabbitMQ, Redis, the gateway,
+#     the dashboard and Mailpit get NO host port: only reachable inside the Docker network.
+#   - real SMTP settings from .env (SMTP_HOST...), defaulting to Mailpit; no demo data.
+
+x-production: &production
+  ASPNETCORE_ENVIRONMENT: Production
+  DOTNET_ENVIRONMENT: Production
+
+x-smtp: &smtp
+  Email__SmtpHost: ${SMTP_HOST:-mailpit}
+  Email__SmtpPort: ${SMTP_PORT:-1025}
+  Email__UseTls: ${SMTP_USE_TLS:-false}
+  Email__UserName: ${SMTP_USERNAME:-}
+  Email__Password: ${SMTP_PASSWORD:-}
+  Email__FromAddress: ${SMTP_FROM:-no-reply@hrsystem.local}
+  Email__AppUrl: ${PUBLIC_URL:-https://localhost}
+
+services:
+  # ---------- the only public door ----------
+  hr-ui:
+    ports: !override
+      - "80:8080"      # HTTP -> 301 to HTTPS
+      - "443:8443"     # HTTPS
+    volumes:
+      - ./web/hr-ui/nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+
+  # ---------- no host ports: internal only ----------
+  employees-db: { ports: !reset [] }
+  leave-db: { ports: !reset [] }
+  rabbitmq: { ports: !reset [] }
+  redis: { ports: !reset [] }
+  aspire-dashboard: { ports: !reset [] }   # open it with an SSH tunnel / docker port-forward, never on the internet
+  mailpit: { ports: !reset [] }
+  yarp-gateway:
+    ports: !reset []                       # the browser reaches it only through nginx (/api)
+    environment: *production
+
+  # ---------- Production environment for every .NET service ----------
+  employees-api: { environment: *production }
+  leave-api: { environment: *production }
+  leavepolicy-grpc: { environment: *production }
+  attendance-api: { environment: *production }
+  payroll-api: { environment: *production }
+  recruitment-api: { environment: *production }
+  expenses-api: { environment: *production }
+  assets-api: { environment: *production }
+  audit-api: { environment: *production }
+  onboarding-api: { environment: *production }
+  development-api: { environment: *production }
+  engagement-api: { environment: *production }
+  identity-api:
+    environment:
+      <<: [*production, *smtp]
+  notifications-worker:
+    environment:
+      <<: [*production, *smtp]

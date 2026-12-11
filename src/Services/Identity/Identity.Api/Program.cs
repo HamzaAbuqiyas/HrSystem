@@ -6,6 +6,7 @@ using Identity.Api.Data;
 using Identity.Api.Endpoints;
 using Identity.Api.Models;
 using Identity.Api.Services;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,6 +30,12 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<IdentityContext>()
     .AddDefaultTokenProviders(); // token makers: password reset, email confirmation...
+
+// Data-protection keys sign the reset tokens. By default they live inside the container and die with it
+// (every rebuild = all open reset links broken). Docker keeps them on a volume instead.
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrEmpty(keysPath))
+    builder.Services.AddDataProtection().SetApplicationName("HrSystem.Identity").PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
 // Password reset links expire after 1 hour (the default is 1 day: too long for a secret sent by email).
 builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(1));

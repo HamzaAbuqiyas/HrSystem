@@ -62,5 +62,8 @@ jobs:
       - name: Validate docker-compose.yml
         run: docker compose config --quiet
 
+      - name: Validate the production override
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
       - name: Build all images
         run: docker compose build

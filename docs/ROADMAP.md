@@ -164,7 +164,11 @@ Tested: API + browser + Mailpit (enumeration, weak password, reuse, old refresh 
 Build: forgot password -> email with a one-time link -> set a new password (ASP.NET Core Identity tokens), no user enumeration.
 Learn: token-based flows, secure password reset.
 
-### Phase 21 — Production configuration
+### Phase 21 — Production configuration ✅ DONE
+Done: docker-compose.prod.yml (override: Production env for 15 services, ports !reset except nginx 80/443, SMTP from .env), scripts/make-dev-cert.sh (self-signed, certs/ gitignored).
+nginx: prod.conf (TLS 1.2/1.3, HTTP->HTTPS 301, HSTS, cache for hashed bundles) + security-headers.conf (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy; also in dev).
+Fixes: gateway UseForwardedHeaders (real client IP for the rate limit; trusted only from private networks), Identity data-protection keys on a volume, Angular inlineCritical off (its inline script broke the CSP).
+Tested: redirect, headers, closed ports, all pages over HTTPS with no CSP error, reset link still valid after recreating Identity.
 Build: docker-compose.prod.yml (Production environment, HTTPS on the UI/gateway, HSTS, security headers, no dev ports).
 Learn: environments, TLS termination, security headers.
 
