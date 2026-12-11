@@ -103,3 +103,43 @@ export interface Review {
 
 export type DocumentCategory = 'Contract' | 'IdDocument' | 'Certificate' | 'Other';
 export interface EmployeeDocument { id: string; employeeId: string; category: DocumentCategory; fileName: string; contentType: string; sizeBytes: number; uploadedBy: string; uploadedAtUtc: string; }
+
+// ---------- Recruitment ----------
+export type EmploymentType = 'FullTime' | 'PartTime' | 'Contract' | 'Internship';
+export type CandidateStage = 'Applied' | 'Screening' | 'Interview' | 'Offer' | 'Hired' | 'Rejected';
+export const PIPELINE: CandidateStage[] = ['Applied', 'Screening', 'Interview', 'Offer', 'Hired'];
+export interface PublicJob {
+  id: string; title: string; departmentName: string; location: string; employmentType: EmploymentType; description: string;
+  salaryMin: number | null; salaryMax: number | null; createdAtUtc: string;
+}
+export interface JobSummary extends PublicJob { departmentId: string; status: 'Open' | 'Closed'; pipeline: Record<CandidateStage, number>; }
+export interface NewJob {
+  title: string; departmentId: string; departmentName: string; location: string; employmentType: EmploymentType; description: string;
+  salaryMin: number | null; salaryMax: number | null;
+}
+export interface Candidate {
+  id: string; jobOpeningId: string; fullName: string; email: string; phone: string | null; coverLetter: string | null; stage: CandidateStage;
+  rating: number | null; notes: string | null; appliedAtUtc: string; stageChangedAtUtc: string; hiredEmployeeId: string | null;
+}
+
+// ---------- Expenses ----------
+export type ExpenseCategory = 'Travel' | 'Meals' | 'Equipment' | 'Training' | 'Other';
+export type ExpenseStatus = 'Submitted' | 'Approved' | 'Rejected' | 'Paid';
+export interface ExpenseClaim {
+  id: string; employeeId: string; employeeEmail: string; category: ExpenseCategory; amount: number; expenseDate: string; description: string;
+  status: ExpenseStatus; decidedBy: string | null; decidedAtUtc: string | null; rejectionReason: string | null; paidAtUtc: string | null; createdAtUtc: string;
+}
+
+// ---------- Assets ----------
+export type AssetType = 'Laptop' | 'Monitor' | 'Phone' | 'Headset' | 'Other';
+export type AssetStatus = 'Available' | 'Assigned' | 'InRepair' | 'Retired';
+export interface Asset {
+  id: string; tag: string; type: AssetType; model: string; serialNumber: string; purchaseDate: string | null; purchaseCost: number | null;
+  status: AssetStatus; assignedToEmployeeId: string | null; assignedToName: string | null; assignedAtUtc: string | null;
+}
+export interface AssetAssignment { id: string; employeeId: string; employeeName: string; assignedAtUtc: string; returnedAtUtc: string | null; returnNote: string | null; }
+
+// ---------- Audit ----------
+export interface AuditItem { id: string; eventType: string; source: string; occurredOnUtc: string; employeeId: string | null; summary: string; payloadJson: string; }
+export interface AuditPage { total: number; page: number; pageSize: number; items: AuditItem[]; }
+export interface AppNotification { id: string; source: string; occurredOnUtc: string; message: string; }

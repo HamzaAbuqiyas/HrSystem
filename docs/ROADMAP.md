@@ -125,6 +125,9 @@ screenshots, "how to run" with one command. Optional: deploy for a live link.
 Employee profile + org chart; leave balance, working days, public holidays, team calendar;
 Payroll.Api (monthly runs, payslips, QuestPDF, outbox + email); admin reports with charts.
 Then: real emails (MailKit + Mailpit), refresh tokens (rotation + reuse detection), performance reviews (DDD aggregate), employee documents (file upload + IFileStorage).
+Then (2026-12-11): UI redesign (sidebar shell, icons, design tokens); 4 new services: Recruitment.Api (careers page + pipeline, hire -> Employees API),
+Expenses.Api (claims -> manager approval -> paid by Payroll, ExpensesReimbursed event), Assets.Api (equipment, auto-return on EmployeeDeactivated),
+Audit.Api (generic consumer for every integration event, audit log + notification bell).
 
 ## Future ideas (README only)
 Performance reviews, multi-tenancy (SaaS), Kubernetes.

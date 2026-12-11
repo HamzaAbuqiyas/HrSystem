@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
+import { BellComponent } from './ui/bell';
 import { IconComponent } from './ui/icon';
 
 interface NavItem { label: string; route: string; icon: string; show?: 'manager' | 'admin' | 'employee'; }
@@ -18,6 +19,7 @@ const NAV: NavGroup[] = [
     { label: 'Employees', route: '/employees', icon: 'users' },
     { label: 'Org chart', route: '/org-chart', icon: 'org' },
     { label: 'Performance', route: '/reviews', icon: 'star' },
+    { label: 'Recruitment', route: '/recruitment', icon: 'briefcase', show: 'manager' },
   ] },
   { title: 'Time off', items: [
     { label: 'My leave', route: '/leaves', icon: 'leave' },
@@ -26,12 +28,17 @@ const NAV: NavGroup[] = [
   ] },
   { title: 'Pay', items: [
     { label: 'My payslips', route: '/payslips', icon: 'wallet' },
+    { label: 'Expenses', route: '/expenses', icon: 'receipt' },
     { label: 'Payroll', route: '/payroll', icon: 'payroll', show: 'admin' },
+  ] },
+  { title: 'Company', items: [
+    { label: 'Equipment', route: '/assets', icon: 'laptop' },
+    { label: 'Audit log', route: '/audit', icon: 'shield', show: 'admin' },
   ] },
 ];
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IconComponent, BellComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -57,6 +64,9 @@ export class App {
       .sort((a, b) => b.route.length - a.route.length);
     return matches[0] ?? { group: "", label: "" };
   });
+
+  // Public pages (careers) never get the app shell, even when someone is logged in.
+  protected readonly isPublic = computed(() => this.url().startsWith('/careers'));
 
   protected readonly initials = computed(() => (this.auth.user()?.email ?? '?').slice(0, 2).toUpperCase());
   protected readonly roleLabel = computed(() => this.auth.user()?.roles.join(' · ') ?? '');

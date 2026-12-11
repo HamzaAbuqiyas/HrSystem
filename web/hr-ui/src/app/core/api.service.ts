@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory } from './models';
+import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review, EmployeeDocument, DocumentCategory, PublicJob, JobSummary, NewJob, Candidate, CandidateStage, ExpenseClaim, ExpenseCategory, ExpenseStatus, Asset, AssetType, AssetStatus, AssetAssignment, AuditPage, AppNotification } from "./models";
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -134,6 +134,50 @@ export class ApiService {
   today() {
     return firstValueFrom(this.http.get<AttendanceRecord[]>('/api/attendance/today'));
   }
+
+  // Recruitment service
+  publicJobs() { return firstValueFrom(this.http.get<PublicJob[]>('/api/recruitment/jobs/public')); }
+  apply(jobId: string, body: { fullName: string; email: string; phone: string | null; coverLetter: string | null }) {
+    return firstValueFrom(this.http.post<{ id: string }>(`/api/recruitment/jobs/${jobId}/apply`, body));
+  }
+  jobs() { return firstValueFrom(this.http.get<JobSummary[]>('/api/recruitment/jobs')); }
+  createJob(body: NewJob) { return firstValueFrom(this.http.post<{ id: string }>('/api/recruitment/jobs', body)); }
+  closeJob(id: string) { return firstValueFrom(this.http.post<void>(`/api/recruitment/jobs/${id}/close`, {})); }
+  candidates(jobId: string) { return firstValueFrom(this.http.get<Candidate[]>(`/api/recruitment/jobs/${jobId}/candidates`)); }
+  moveCandidate(id: string, stage: CandidateStage, rating: number | null, notes: string | null) {
+    return firstValueFrom(this.http.post<void>(`/api/recruitment/candidates/${id}/stage`, { stage, rating, notes }));
+  }
+  hireCandidate(id: string, hireDate: string, monthlySalary: number, managerId: string | null) {
+    return firstValueFrom(this.http.post<{ employeeId: string }>(`/api/recruitment/candidates/${id}/hire`, { hireDate, monthlySalary, managerId }));
+  }
+
+  // Expenses service
+  myExpenses() { return firstValueFrom(this.http.get<ExpenseClaim[]>('/api/expenses/mine')); }
+  allExpenses(status?: ExpenseStatus) { return firstValueFrom(this.http.get<ExpenseClaim[]>('/api/expenses/' + (status ? `?status=${status}` : ''))); }
+  submitExpense(body: { category: ExpenseCategory; amount: number; expenseDate: string; description: string }) {
+    return firstValueFrom(this.http.post<ExpenseClaim>('/api/expenses/', body));
+  }
+  approveExpense(id: string) { return firstValueFrom(this.http.post<void>(`/api/expenses/${id}/approve`, {})); }
+  rejectExpense(id: string, reason: string | null) { return firstValueFrom(this.http.post<void>(`/api/expenses/${id}/reject`, { reason })); }
+
+  // Assets service
+  myAssets() { return firstValueFrom(this.http.get<Asset[]>('/api/assets/mine')); }
+  assets() { return firstValueFrom(this.http.get<Asset[]>('/api/assets/')); }
+  createAsset(body: { type: AssetType; model: string; serialNumber: string; purchaseDate: string | null; purchaseCost: number | null }) {
+    return firstValueFrom(this.http.post<Asset>('/api/assets/', body));
+  }
+  assignAsset(id: string, employeeId: string, employeeName: string) {
+    return firstValueFrom(this.http.post<void>(`/api/assets/${id}/assign`, { employeeId, employeeName }));
+  }
+  returnAsset(id: string, note: string | null) { return firstValueFrom(this.http.post<void>(`/api/assets/${id}/return`, { note })); }
+  setAssetStatus(id: string, status: AssetStatus) { return firstValueFrom(this.http.post<void>(`/api/assets/${id}/status`, { status })); }
+  assetHistory(id: string) { return firstValueFrom(this.http.get<AssetAssignment[]>(`/api/assets/${id}/history`)); }
+
+  // Audit service
+  audit(page: number, source: string) {
+    return firstValueFrom(this.http.get<AuditPage>(`/api/audit/?page=${page}` + (source ? `&source=${source}` : '')));
+  }
+  notifications() { return firstValueFrom(this.http.get<AppNotification[]>('/api/audit/notifications')); }
 }
 
 // Turns an API error (ProblemDetails, validation errors or a plain string) into one readable line.

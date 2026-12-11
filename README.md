@@ -2,15 +2,16 @@
 
 [![CI](https://github.com/HamzaAbuqiyas/HrSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/HamzaAbuqiyas/HrSystem/actions/workflows/ci.yml)
 
-An HR system split into **8 independent .NET services** behind an API gateway, with an Angular front end.
+An HR system split into **12 independent .NET services** behind an API gateway, with an Angular front end.
 Employee profiles and an org chart, leave requests with manager approval, leave balances counted in working days
 (weekends + public holidays), a team calendar, attendance (check-in / check-out), **monthly payroll with PDF payslips**,
-admin reports with charts, email notifications, login with roles. Everything runs with **one command** in Docker.
+admin reports with charts, **recruitment** (public careers page + hiring pipeline), **expense claims** paid back through payroll,
+**equipment tracking**, an **audit log** of every business event, in-app notifications and emails, login with roles. Everything runs with **one command** in Docker.
 
 It was built **one phase at a time** (see [`docs/ROADMAP.md`](docs/ROADMAP.md)), so each pattern is used where it makes sense
 rather than everywhere.
 
-![Leave approvals](docs/screenshots/04-approvals.png)
+![Dashboard](docs/screenshots/05-dashboard-manager.png)
 
 ---
 
@@ -25,14 +26,25 @@ flowchart LR
     GW --> LV["Leave.Api<br/>Vertical Slice · Carter"]
     GW --> ATT["Attendance.Api<br/>Minimal API · Decorator"]
     GW --> PAY["Payroll.Api<br/>Minimal API · QuestPDF"]
+    GW --> REC["Recruitment.Api"]
+    GW --> EXP["Expenses.Api"]
+    GW --> AST["Assets.Api"]
+    GW --> AUD["Audit.Api"]
 
     LV -->|gRPC| LP["LeavePolicy.Grpc"]
     PAY -->|"Refit (salaries)"| EMP
     PAY -->|"Refit (unpaid days)"| LV
+    PAY -->|"Refit (approved claims)"| EXP
+    REC -->|"Refit (hire = create employee)"| EMP
 
     EMP -. "EmployeeCreated (Outbox)" .-> MQ[(RabbitMQ)]
     LV -. "LeaveRequested / Approved / Rejected" .-> MQ
-    PAY -. "PayslipIssued (Outbox)" .-> MQ
+    PAY -. "PayslipIssued / ExpensesReimbursed (Outbox)" .-> MQ
+    REC -. "CandidateApplied (Outbox)" .-> MQ
+    EXP -. "ExpenseClaimDecided (Outbox)" .-> MQ
+    MQ -. "EmployeeDeactivated" .-> AST
+    MQ -. "every event" .-> AUD
+    MQ -. "ExpensesReimbursed" .-> EXP
     MQ -.-> NOT["Notifications.Worker"]
     NOT -->|Refit + service JWT| EMP
     NOT -->|login| ID
@@ -42,6 +54,7 @@ flowchart LR
     LV --- PG1[(PostgreSQL<br/>Marten documents)]
     ATT --- PG2[(PostgreSQL<br/>attendancedb)]
     PAY --- PG3[(PostgreSQL<br/>payrolldb)]
+    REC & EXP & AST & AUD --- PG4[(PostgreSQL<br/>one database each)]
     ATT --- RD[(Redis cache)]
     NOT --- RD
     LP --- SL[(SQLite)]
@@ -56,6 +69,10 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 | **LeavePolicy.Grpc** | small gRPC server (Protobuf contract): entitlements, weekend days, public holidays | SQLite (EF Core) | — |
 | **Attendance.Api** | Minimal APIs, cached repository **decorator** (cache-aside) | PostgreSQL (EF Core) + Redis | — |
 | **Payroll.Api** | Minimal APIs, pure calculator (unit tested), PDF payslips with **QuestPDF**, token propagation | PostgreSQL (EF Core) | Refit to Employees + Leave, publishes `PayslipIssued` through the **Outbox** |
+| **Recruitment.Api** | Minimal APIs, pipeline rule in the entity (forward only, final stages) | PostgreSQL (EF Core) | anonymous careers endpoints (rate limited), Refit to Employees on "Hire", Outbox |
+| **Expenses.Api** | Minimal APIs, claim life cycle Submitted → Approved/Rejected → Paid | PostgreSQL (EF Core) | read by Payroll; consumes `ExpensesReimbursed` (idempotent bulk update) |
+| **Assets.Api** | Minimal APIs, assignment history (never overwritten) | PostgreSQL (EF Core) | consumes `EmployeeDeactivated` → returns the equipment automatically |
+| **Audit.Api** | one **generic consumer** registered for every integration event type (reflection), one queue | PostgreSQL (`jsonb` payloads) | consumes everything; serves the audit log + the notification bell |
 | **Identity.Api** | ASP.NET Core Identity, issues JWTs with roles | SQL Server (EF Core) | — |
 | **Notifications.Worker** | background worker, no HTTP endpoints, real emails with **MailKit** (Mailpit in Docker) | Redis (idempotency) | consumes RabbitMQ events, calls Employees with **Refit** |
 | **YarpApiGateway** | reverse proxy: routes, auth, rate limiting | — | the only public API entry |
@@ -79,6 +96,10 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 - **Employee documents** — upload contracts / IDs / certificates (PDF, PNG, JPG, 5 MB): the real type is checked from the file's first bytes (a renamed .exe is refused), files are stored under random names behind an `IFileStorage` interface (local Docker volume today, Blob/S3 tomorrow), only the admin or the employee themself can see them.
 - **Payroll** — one run per month (`409` on a second try): salary from Employees, unpaid leave days from Leave, social security + income tax rates from configuration, payslip **PDF**, email to every employee.
 - **Reports** — KPI tiles and charts (headcount and payroll by department, leave days per month by type, hires), color-blind-safe palette, hover tooltips, table view.
+- **Recruitment** — public careers page (no login; only 2 anonymous gateway routes, rate limited), Kanban pipeline Applied → Screening → Interview → Offer → Hired, ratings and notes, rules in the entity (forward only, `Hired` only through "Hire"). **Hire** calls the Employees API with the admin's token: the candidate becomes an employee and gets the welcome email.
+- **Expenses** — employees claim back money spent for work (90-day window, 10,000 max), a manager approves (never their own claim), the next payroll run pays approved claims **on top of net pay, untaxed**, then publishes `ExpensesReimbursed` and Expenses marks them Paid: a small saga across two services through events.
+- **Assets** — equipment register with tags (LAP-0001), assign / return / repair / retire, full history. When Employees publishes `EmployeeDeactivated`, Assets returns the person's equipment by itself: nobody has to remember.
+- **Audit log + notifications** — Audit.Api subscribes to **every** integration event with one generic `AuditConsumer<T>` (new events are audited with no code change), stores them append-only with a `jsonb` payload, deduplicated by event Id. Admins get a filterable timeline; every employee gets a **notification bell** with the events about them.
 - **CI** — GitHub Actions: build, all tests, Angular build, Docker images.
 
 ## 🚀 Run it (one command)
@@ -93,6 +114,7 @@ docker compose up -d --build  # first time: a few minutes
 | What | URL |
 |---|---|
 | **The app** | http://localhost:4200 — log in as `admin@hrsystem.local` with your `ADMIN_PASSWORD` |
+| Public careers page (no login) | http://localhost:4200/careers |
 | API gateway | http://localhost:8000 (`/api/...`, `/health/employees`, ...) |
 | Aspire dashboard (traces, logs, metrics) | http://localhost:18888 |
 | RabbitMQ UI | http://localhost:15672 (user `hrsystem`, password `RABBITMQ_PASSWORD`) |
@@ -131,9 +153,21 @@ dotnet test HrSystem.slnx     # needs Docker running (Testcontainers)
 |---|---|
 | ![Balance](docs/screenshots/12-leave-balance.png) | ![Profile](docs/screenshots/14-profile.png) |
 
-| Employee: performance review | Employee: documents |
+| Employee: performance review | Admin: profile + documents |
 |---|---|
 | ![Review](docs/screenshots/16-review-employee.png) | ![Documents](docs/screenshots/17-documents.png) |
+
+| Manager: recruitment pipeline | Public careers page |
+|---|---|
+| ![Recruitment](docs/screenshots/18-recruitment.png) | ![Careers](docs/screenshots/19-careers.png) |
+
+| Employee: expenses | Admin: equipment |
+|---|---|
+| ![Expenses](docs/screenshots/20-expenses.png) | ![Assets](docs/screenshots/21-assets.png) |
+
+| Admin: audit log | Notification bell |
+|---|---|
+| ![Audit](docs/screenshots/22-audit.png) | ![Notifications](docs/screenshots/23-notifications.png) |
 
 ## 📁 Structure
 
@@ -148,6 +182,10 @@ src/
     LeavePolicy/ LeavePolicy.Grpc (Protos/leavepolicy.proto)
     Attendance/  Attendance.Api
     Payroll/     Payroll.Api
+    Recruitment/ Recruitment.Api
+    Expenses/    Expenses.Api
+    Assets/      Assets.Api
+    Audit/       Audit.Api
     Identity/    Identity.Api
     Notifications/ Notifications.Worker
   ApiGateways/YarpApiGateway

@@ -1,11 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from "@angular/router";
 import { AuthService } from '../core/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   template: `
     <div class="login">
       <section class="login-art">
@@ -30,6 +30,7 @@ import { AuthService } from '../core/auth.service';
           <label>Password <input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" /></label>
           @if (error()) { <p class="error">{{ error() }}</p> }
           <button type="submit" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+          <p class="muted" style="text-align:center;margin:0">Looking for a job? <a routerLink="/careers">See open positions →</a></p>
         </form>
       </div>
     </div>

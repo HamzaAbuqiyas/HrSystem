@@ -1,4 +1,4 @@
-@if (auth.isLoggedIn()) {
+@if (auth.isLoggedIn() && !isPublic()) {
   <div class="shell" [class.menu-open]="menuOpen()">
     <aside class="sidebar">
       <a class="brand" routerLink="/">
@@ -36,6 +36,7 @@
         <button class="ghost icon-btn menu-btn" (click)="menuOpen.set(!menuOpen())" aria-label="Menu"><app-icon name="menu" /></button>
         <p class="crumb">@if (crumb().group) { <span>{{ crumb().group }}</span><span class="sep">/</span> }<b>{{ crumb().label }}</b></p>
         <span class="topbar-spacer"></span>
+        @if (auth.user()?.employeeId) { <app-bell /> }
       </header>
       <main>
         <router-outlet />

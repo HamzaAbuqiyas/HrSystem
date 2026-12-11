@@ -54,5 +54,6 @@
     <Project Path="tests/Employees.UnitTests/Employees.UnitTests.csproj" />
     <Project Path="tests/Leave.IntegrationTests/Leave.IntegrationTests.csproj" />
     <Project Path="tests/Payroll.UnitTests/Payroll.UnitTests.csproj" />
+    <Project Path="tests/Recruitment.UnitTests/Recruitment.UnitTests.csproj" />
   </Folder>
 </Solution>
