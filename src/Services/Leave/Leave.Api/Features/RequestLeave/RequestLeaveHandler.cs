@@ -1,3 +1,4 @@
+using Leave.Api.Common.Outbox;
 using BuildingBlocks.Messaging.Events;
 using Leave.Api.Common;
 using Grpc.Core;
@@ -14,15 +15,13 @@ public class RequestLeaveHandler
 {
     private readonly IDocumentSession _session;
     private readonly LeavePolicyProtoService.LeavePolicyProtoServiceClient _leavePolicy;
-    private readonly IPublishEndpoint _publishEndpoint;
     private readonly WorkCalendarService _workCalendar;
 
-    public RequestLeaveHandler(IDocumentSession session, LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy, IPublishEndpoint publishEndpoint, WorkCalendarService workCalendar)
+    public RequestLeaveHandler(IDocumentSession session, LeavePolicyProtoService.LeavePolicyProtoServiceClient leavePolicy, WorkCalendarService workCalendar)
     {
         _workCalendar = workCalendar;
         _session = session;
         _leavePolicy = leavePolicy;
-        _publishEndpoint = publishEndpoint;
     }
 
   
@@ -135,12 +134,10 @@ public class RequestLeaveHandler
         };
 
         leave.Status = LeaveStatus.Pending;
-          _session.Store(leave);
-           await _session.SaveChangesAsync(cancellationToken);
-
-        // 📣 A manager may need to approve it: tell Notifications through RabbitMQ.
-        await _publishEndpoint.Publish(new LeaveRequestedIntegrationEvent(
-            leave.Id, leave.EmployeeId, leave.Type.ToString(), leave.StartDate, leave.EndDate), cancellationToken);
+        _session.Store(leave);
+        // 📣 A manager may need to approve it. Saved in the outbox WITH the leave (one transaction), sent right after.
+        _session.PublishLater(new LeaveRequestedIntegrationEvent(leave.Id, leave.EmployeeId, leave.Type, leave.StartDate, leave.EndDate));
+        await _session.SaveChangesAsync(cancellationToken);
         return new RequestLeaveResult(RequestLeaveOutcome.Created, leave);
     }
 }

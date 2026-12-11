@@ -134,6 +134,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
+      ApiSettings__EmployeesUrl: "http://employees-api:8080"   # team check (who reports to whom)
       ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       GrpcSettings__LeavePolicyUrl: "http://leavepolicy-grpc:8080"
       <<: [*message-broker, *jwt]
@@ -234,6 +235,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
+      ApiSettings__EmployeesUrl: "http://employees-api:8080"   # team check (who reports to whom)
       ConnectionStrings__ExpensesDb: "Host=leave-db;Port=5432;Database=expensesdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
       Database__MigrateOnStartup: "true"
       <<: [*message-broker, *jwt, *seed]

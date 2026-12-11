@@ -1,47 +1,30 @@
+using System.Security.Claims;
+using BuildingBlocks.Http;
 using BuildingBlocks.Messaging.Events;
+using Leave.Api.Common.Outbox;
 using Leave.Api.Domain;
 using Marten;
-using MassTransit;
 
 namespace Leave.Api.Features.ApproveLeave;
 
-public class ApproveLeaveHandler
+public class ApproveLeaveHandler(IDocumentSession session, IEmployeeDirectory directory)
 {
-    private readonly IDocumentSession _session;
-    private readonly IPublishEndpoint _publishEndpoint;
-
-    public ApproveLeaveHandler(IDocumentSession session, IPublishEndpoint publishEndpoint) {
-        _session = session;
-        _publishEndpoint = publishEndpoint;
-    }
-
-    public async Task<ApproveLeaveResult> HandleAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<ApproveLeaveResult> HandleAsync(Guid id, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-     
-        var leave = await _session.Query<LeaveRequest>().FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+        var leave = await session.Query<LeaveRequest>().FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+        if (leave is null) return new ApproveLeaveResult(ApproveLeaveOutcome.NotFound);
+        if (leave.Status != LeaveStatus.Pending) return new ApproveLeaveResult(ApproveLeaveOutcome.NotPending);
 
-   
-        if (leave is null)
-        {
-            return new ApproveLeaveResult(ApproveLeaveOutcome.NotFound);
-        }
+        // Being a Manager is not enough: you must be THIS employee's manager (admins: anyone; nobody: themselves).
+        if (!await directory.CanDecideForAsync(user, leave.EmployeeId, cancellationToken))
+            return new ApproveLeaveResult(ApproveLeaveOutcome.NotYourTeam);
 
-        if (leave.Status != LeaveStatus.Pending)
-        {
-            return new ApproveLeaveResult(ApproveLeaveOutcome.NotPending);
-        }
-
-      
         leave.Status = LeaveStatus.Approved;
-        _session.Store(leave);
+        session.Store(leave);
+        // 📣 Saved in the outbox, in the SAME transaction as the leave (see Common/Outbox).
+        session.PublishLater(new LeaveApprovedIntegrationEvent(leave.Id, leave.EmployeeId, leave.Type, leave.StartDate, leave.EndDate));
+        await session.SaveChangesAsync(cancellationToken);
 
-        await _session.SaveChangesAsync(cancellationToken);
-
-        // 📣 Saved first, then announced. If RabbitMQ is down right now, the message is lost:
-        // Marten has no MassTransit Outbox (Employees has one, Phase 12).
-        await _publishEndpoint.Publish(new LeaveApprovedIntegrationEvent(
-            leave.Id, leave.EmployeeId, leave.Type.ToString(), leave.StartDate, leave.EndDate), cancellationToken);
-       
         return new ApproveLeaveResult(ApproveLeaveOutcome.Approved);
     }
 }

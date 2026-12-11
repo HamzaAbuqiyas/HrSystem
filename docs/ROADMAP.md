@@ -89,7 +89,7 @@ Done: Polly via AddStandardResilienceHandler on the gRPC client (Leave -> 503 wh
 Refit clients (Notifications). MassTransit EF Core Outbox in Employees (tested: employee saved while RabbitMQ was down,
 event delivered when it came back). Message retry (1s, 3s, 5s) for all consumers. Idempotent consumers in
 Notifications: a consume filter + Redis SET NX on the event Id (tested: same event twice -> one email).
-Note: Leave (Marten) still publishes directly after saving: no MassTransit outbox for Marten.
+Note: Leave (Marten) got its own outbox in Phase 18.
 Learn: Polly (retry, timeout, circuit breaker) on HTTP/gRPC calls, Outbox pattern with MassTransit + EF Core,
 idempotent consumers (handle duplicate messages).
 
@@ -143,7 +143,10 @@ Tested: SQL Server restarted together with Employees + Identity -> "not ready" t
 Build: services wait for their database (retry with backoff) instead of crashing when it starts slowly.
 Learn: transient faults at startup, EF Core execution strategies, container restart policies.
 
-### Phase 18 — Business-rule fixes
+### Phase 18 — Business-rule fixes ✅ DONE
+Done: BuildingBlocks.Http (shared ForwardTokenHandler + IEmployeeDirectory/TeamAccess): managers decide and list only their direct reports' leaves and expense claims (admins: all; nobody: themselves).
+Leave outbox on Marten: OutboxMessage documents saved with the leave, OutboxPublisher (BackgroundService) sends them every 2 s.
+Tested live: RabbitMQ down -> leave request 201, message stored; RabbitMQ back -> sent once, audit entry. Bug found + fixed: UTC DateTime in a Marten query failed the save -> re-sent every 2 s (idempotent consumers absorbed it).
 Build: managers approve only their own team's expense claims; Leave gets an outbox (events saved with the leave in one Marten transaction).
 Learn: authorization on data (resource-based), the outbox pattern without MassTransit.
 

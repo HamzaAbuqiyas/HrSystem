@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BuildingBlocks.Auth;
+using BuildingBlocks.Http;
 using BuildingBlocks.Messaging.Events;
 using BuildingBlocks.ReferenceData;
 using Expenses.Api.Data;
@@ -49,19 +50,25 @@ public static class ExpenseEndpoints
                 ? Results.Ok(await db.Claims.AsNoTracking().Where(c => c.EmployeeId == me).OrderByDescending(c => c.CreatedAtUtc).ToListAsync(ct))
                 : Results.Ok(Array.Empty<ExpenseClaim>()));
 
-        // Managers / admins: everything waiting for a decision (+ the recent history).
-        api.MapGet("/", async (ExpenseStatus? status, ExpensesContext db, CancellationToken ct) =>
+        // Admins: every claim. Managers: only their direct reports' claims (asked to the Employees service).
+        api.MapGet("/", async (ExpenseStatus? status, ClaimsPrincipal user, ExpensesContext db, IEmployeeDirectory directory, CancellationToken ct) =>
         {
             var query = db.Claims.AsNoTracking();
+            if (!user.IsInRole(Roles.Admin))
+            {
+                var team = user.EmployeeId() is { } me ? await directory.GetDirectReportsAsync(me, ct) : new HashSet<Guid>();
+                var ids = team.ToList(); // a plain list: EF Core turns it into "IN (...)"
+                query = query.Where(c => ids.Contains(c.EmployeeId));
+            }
             if (status is not null) query = query.Where(c => c.Status == status);
             return Results.Ok(await query.OrderByDescending(c => c.CreatedAtUtc).Take(200).ToListAsync(ct));
         }).RequireAuthorization(Policies.ManagerOrAdmin);
 
-        api.MapPost("/{id:guid}/approve", (Guid id, ClaimsPrincipal user, ExpensesContext db, IPublishEndpoint publish, CancellationToken ct) =>
-            DecideAsync(id, approve: true, reason: null, user, db, publish, ct)).RequireAuthorization(Policies.ManagerOrAdmin);
+        api.MapPost("/{id:guid}/approve", (Guid id, ClaimsPrincipal user, ExpensesContext db, IEmployeeDirectory directory, IPublishEndpoint publish, CancellationToken ct) =>
+            DecideAsync(id, approve: true, reason: null, user, db, directory, publish, ct)).RequireAuthorization(Policies.ManagerOrAdmin);
 
-        api.MapPost("/{id:guid}/reject", (Guid id, RejectRequest r, ClaimsPrincipal user, ExpensesContext db, IPublishEndpoint publish, CancellationToken ct) =>
-            DecideAsync(id, approve: false, r.Reason, user, db, publish, ct)).RequireAuthorization(Policies.ManagerOrAdmin);
+        api.MapPost("/{id:guid}/reject", (Guid id, RejectRequest r, ClaimsPrincipal user, ExpensesContext db, IEmployeeDirectory directory, IPublishEndpoint publish, CancellationToken ct) =>
+            DecideAsync(id, approve: false, r.Reason, user, db, directory, publish, ct)).RequireAuthorization(Policies.ManagerOrAdmin);
 
         // For Payroll: approved, not yet paid claims (approved before the end of that month), per employee.
         api.MapGet("/payroll", async (int year, int month, ExpensesContext db, CancellationToken ct) =>
@@ -75,12 +82,14 @@ public static class ExpenseEndpoints
     }
 
     private static async Task<IResult> DecideAsync(Guid id, bool approve, string? reason, ClaimsPrincipal user, ExpensesContext db,
-        IPublishEndpoint publish, CancellationToken ct)
+        IEmployeeDirectory directory, IPublishEndpoint publish, CancellationToken ct)
     {
         var claim = await db.Claims.FindAsync([id], ct);
         if (claim is null) return Results.NotFound();
         if (claim.Status != ExpenseStatus.Submitted) return Results.Conflict("This claim was already decided.");
-        if (claim.EmployeeId == user.EmployeeId()) return Results.Problem("You can't approve your own claim.", statusCode: 403);
+        // The role (Manager) is not enough: it must be THIS employee's manager (or an admin), and never your own claim.
+        if (!await directory.CanDecideForAsync(user, claim.EmployeeId, ct))
+            return Results.Problem("You can only decide claims of your own team.", statusCode: 403);
         if (reason?.Length > 500) return Results.BadRequest("Reason: 500 characters max.");
 
         claim.Status = approve ? ExpenseStatus.Approved : ExpenseStatus.Rejected;

@@ -22,19 +22,6 @@ public record EmployeeInfo(Guid Id, string FirstName, string LastName, string Em
 public record LeavePayrollSummary(int Year, int Month, int WorkingDays, List<UnpaidDays> Unpaid);
 public record UnpaidDays(Guid EmployeeId, int Days);
 
-// TOKEN PROPAGATION: Payroll calls the other services "as the admin who clicked the button".
-// It copies the caller's "Authorization: Bearer ..." header to the outgoing request.
-public class ForwardTokenHandler(IHttpContextAccessor httpContextAccessor) : DelegatingHandler
-{
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-    {
-        var header = httpContextAccessor.HttpContext?.Request.Headers.Authorization.ToString();
-        if (!string.IsNullOrEmpty(header))
-            request.Headers.TryAddWithoutValidation("Authorization", header);
-
-        return base.SendAsync(request, cancellationToken);
-    }
-}
 
 public interface IExpensesApi
 {

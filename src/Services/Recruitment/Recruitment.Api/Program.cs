@@ -1,3 +1,4 @@
+using BuildingBlocks.Http;
 using BuildingBlocks.Data;
 using System.Text.Json.Serialization;
 using BuildingBlocks.Auth;

@@ -1,3 +1,4 @@
+using BuildingBlocks.Http;
 using BuildingBlocks.Observability;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
@@ -29,10 +30,13 @@ builder.Services.AddMarten(options =>
 {
     options.Connection(leaveConnectionString);
     options.UseSystemTextJsonForSerialization(enumStorage: EnumStorage.AsString); // "Pending", not 0
+    options.Schema.For<Leave.Api.Common.Outbox.OutboxMessage>().Index(m => m.SentAtUtc); // the publisher looks for unsent ones
 })
 .UseLightweightSessions();
 
 // Handlers (one per feature)
+builder.Services.AddHostedService<Leave.Api.Common.Outbox.OutboxPublisher>(); // sends the outbox to RabbitMQ
+builder.Services.AddEmployeeDirectory(builder.Configuration);                   // "who is in my team?" -> Employees API
 builder.Services.AddScoped<RequestLeaveHandler>();
 builder.Services.AddScoped<GetLeaveHistoryHandler>();
 builder.Services.AddScoped<GetLeaveByIdHandler>();

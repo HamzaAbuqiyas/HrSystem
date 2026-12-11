@@ -30,7 +30,10 @@ public class LeaveApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.RemoveAll<LeavePolicyProtoService.LeavePolicyProtoServiceClient>();
             services.AddSingleton<LeavePolicyProtoService.LeavePolicyProtoServiceClient, FakeLeavePolicyClient>();
-            services.AddMassTransitTestHarness();
+            services.RemoveAll<BuildingBlocks.Http.IEmployeeDirectory>();
+            services.AddSingleton<BuildingBlocks.Http.IEmployeeDirectory, FakeEmployeeDirectory>(); // no Employees service in tests
+            // Events now leave through the outbox publisher (every 2 s): wait longer than the 1 s default.
+            services.AddMassTransitTestHarness(x => x.SetTestTimeouts(testInactivityTimeout: TimeSpan.FromSeconds(10)));
         });
     }
 

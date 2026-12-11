@@ -4,7 +4,8 @@ public enum RejectLeaveOutcome
 {
     Rejected,
     NotFound,
-    NotPending
+    NotPending,
+    NotYourTeam
 }
 
 public record RejectLeaveResult(RejectLeaveOutcome Outcome);

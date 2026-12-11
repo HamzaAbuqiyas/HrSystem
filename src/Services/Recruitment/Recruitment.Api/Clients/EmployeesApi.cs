@@ -13,14 +13,3 @@ public record NewEmployee(string FirstName, string LastName, string Email, DateO
     string JobTitle, decimal MonthlySalary, string? PhoneNumber);
 public record CreatedEmployee(Guid Id);
 
-// Same idea as in Payroll: call Employees AS the admin who clicked "Hire".
-public class ForwardTokenHandler(IHttpContextAccessor accessor) : DelegatingHandler
-{
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-    {
-        var header = accessor.HttpContext?.Request.Headers.Authorization.ToString();
-        if (!string.IsNullOrEmpty(header))
-            request.Headers.TryAddWithoutValidation("Authorization", header);
-        return base.SendAsync(request, cancellationToken);
-    }
-}

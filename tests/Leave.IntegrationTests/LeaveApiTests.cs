@@ -73,18 +73,31 @@ public class LeaveApiTests(LeaveApiFactory factory) : IClassFixture<LeaveApiFact
     [Fact]
     public async Task RequestThenApprove_AsManager_Returns204_AndPublishesLeaveApproved()
     {
-        var me = Guid.NewGuid();
+        var me = FakeEmployeeDirectory.InTeam(Guid.NewGuid());
         var created = await ClientAs("Employee", me).PostAsJsonAsync("/api/leaves", LeaveBody(me, "2027-05-01", "2027-05-03"), Ct);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var leave = (await created.Content.ReadFromJsonAsync<CreatedLeave>(Ct))!;
 
-        var manager = ClientAs("Manager");
+        var manager = ClientAs("Manager", FakeEmployeeDirectory.ManagerId);
         var approve = await manager.PostAsync($"/api/leaves/{leave.Id}/approve", null, Ct);
         var again = await manager.PostAsync($"/api/leaves/{leave.Id}/approve", null, Ct);
 
         Assert.Equal(HttpStatusCode.NoContent, approve.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode); // already decided
+        // Published by the OUTBOX publisher (a few seconds later), not inside the request.
         Assert.True(await factory.Harness.Published.Any<LeaveApprovedIntegrationEvent>(m => m.Context.Message.LeaveId == leave.Id, Ct));
+    }
+
+    [Fact]
+    public async Task Approve_AsManagerOfAnotherTeam_Returns403()
+    {
+        var me = Guid.NewGuid(); // NOT in the test manager's team
+        var leave = (await (await ClientAs("Employee", me).PostAsJsonAsync("/api/leaves", LeaveBody(me, "2027-11-01", "2027-11-02"), Ct))
+            .Content.ReadFromJsonAsync<CreatedLeave>(Ct))!;
+
+        var response = await ClientAs("Manager", FakeEmployeeDirectory.ManagerId).PostAsync($"/api/leaves/{leave.Id}/approve", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 }
 
@@ -130,12 +143,12 @@ public class LeaveCalendarAndBalanceTests(LeaveApiFactory factory) : IClassFixtu
     [Fact]
     public async Task Balance_SubtractsApprovedAndPendingDays()
     {
-        var me = Guid.NewGuid();
+        var me = FakeEmployeeDirectory.InTeam(Guid.NewGuid());
         var employee = ClientAs("Employee", me);
         var first = (await (await employee.PostAsJsonAsync("/api/leaves", Body(me, "2027-08-02", "2027-08-04"), Ct))
             .Content.ReadFromJsonAsync<CreatedLeave>(Ct))!; // Mon-Wed = 3
         await employee.PostAsJsonAsync("/api/leaves", Body(me, "2027-09-06", "2027-09-07"), Ct); // Mon-Tue = 2, stays pending
-        await ClientAs("Manager").PostAsync($"/api/leaves/{first.Id}/approve", null, Ct);
+        await ClientAs("Manager", FakeEmployeeDirectory.ManagerId).PostAsync($"/api/leaves/{first.Id}/approve", null, Ct);
 
         var balances = await employee.GetFromJsonAsync<List<Balance>>($"/api/leaves/balance?employeeId={me}&year=2027", Ct);
 

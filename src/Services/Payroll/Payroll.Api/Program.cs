@@ -1,3 +1,4 @@
+using BuildingBlocks.Http;
 using BuildingBlocks.Data;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;

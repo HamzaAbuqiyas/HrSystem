@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Exceptions.Handler;
 using BuildingBlocks.Messaging.MassTransit;
+using BuildingBlocks.Http;
 using BuildingBlocks.Observability;
 using BuildingBlocks.ReferenceData;
 using BuildingBlocks.Seeding;
@@ -23,6 +24,7 @@ builder.Services.AddMessageBroker(builder.Configuration, typeof(Program).Assembl
     bus.AddEntityFrameworkOutbox<ExpensesContext>(o => { o.UsePostgres(); o.UseBusOutbox(); o.QueryDelay = TimeSpan.FromSeconds(1); }));
 
 builder.Services.AddSeedFiles();
+builder.Services.AddEmployeeDirectory(builder.Configuration); // "who is in my team?" -> Employees API
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddExceptionHandler<CustomExceptionHandler>();
 builder.Services.AddProblemDetails();

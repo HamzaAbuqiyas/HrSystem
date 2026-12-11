@@ -8,14 +8,19 @@ namespace Leave.Api.Features.ApproveLeave
         public void AddRoutes(IEndpointRouteBuilder app)
         {
         
-            app.MapPost("/api/leaves/{id:guid}/approve", async (Guid id, CancellationToken cancellationToken, ApproveLeaveHandler handler) =>
+            app.MapPost("/api/leaves/{id:guid}/approve", async (Guid id, System.Security.Claims.ClaimsPrincipal user, CancellationToken cancellationToken, ApproveLeaveHandler handler) =>
             {
-                var result = await handler.HandleAsync(id, cancellationToken);
+                var result = await handler.HandleAsync(id, user, cancellationToken);
 
  
                 if (result.Outcome == ApproveLeaveOutcome.NotFound)
                 {
                     return Results.NotFound();
+                }
+
+                if (result.Outcome == ApproveLeaveOutcome.NotYourTeam)
+                {
+                    return Results.Problem("You can only decide leaves of your own team.", statusCode: StatusCodes.Status403Forbidden);
                 }
 
                 if (result.Outcome == ApproveLeaveOutcome.NotPending)
