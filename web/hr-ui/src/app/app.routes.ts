@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, managerGuard } from './core/auth.guard';
+import { adminGuard, authGuard, managerGuard } from './core/auth.guard';
 
 // Each page is loaded only when it is opened (lazy loading).
 export const routes: Routes = [
@@ -10,6 +10,8 @@ export const routes: Routes = [
   { path: 'org-chart', canActivate: [authGuard], loadComponent: () => import('./pages/org-chart').then(m => m.OrgChartPage) },
   { path: 'calendar', canActivate: [authGuard], loadComponent: () => import('./pages/calendar').then(m => m.CalendarPage) },
   { path: 'leaves', canActivate: [authGuard], loadComponent: () => import('./pages/leaves').then(m => m.LeavesPage) },
+  { path: 'payslips', canActivate: [authGuard], loadComponent: () => import('./pages/payslips').then(m => m.PayslipsPage) },
+  { path: 'payroll', canActivate: [authGuard, adminGuard], loadComponent: () => import('./pages/payroll').then(m => m.PayrollPage) },
   { path: 'approvals', canActivate: [authGuard, managerGuard], loadComponent: () => import('./pages/approvals').then(m => m.ApprovalsPage) },
   { path: '**', redirectTo: '' },
 ];

@@ -71,3 +71,6 @@ button.secondary { background: #e2e8f0; color: #0f172a; }
 .chip.pending-demo { background: #94a3b8; }
 ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .4rem; }
 ul.plain li { display: flex; justify-content: space-between; align-items: center; }
+.payslips { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
+.payslip { gap: .3rem; }
+tr.selected td { background: #eff6ff; }

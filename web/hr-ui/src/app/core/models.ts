@@ -79,3 +79,10 @@ export interface LeaveBalance { leaveType: LeaveType; entitled: number; used: nu
 export interface CalendarLeave { id: string; employeeId: string; type: LeaveType; startDate: string; endDate: string; status: LeaveStatus; days: number; }
 export interface Holiday { date: string; name: string; }
 export interface LeaveCalendar { from: string; to: string; weekendDays: string[]; holidays: Holiday[]; leaves: CalendarLeave[]; }
+
+export interface PayrollRunSummary { id: string; year: number; month: number; workingDays: number; employees: number; totalGross: number; totalNet: number; createdAtUtc: string; createdBy: string; }
+export interface Payslip {
+  id: string; employeeId: string; employeeName: string; email: string; jobTitle: string; departmentName: string; year: number; month: number;
+  baseSalary: number; workingDays: number; unpaidDays: number; unpaidDeduction: number; grossPay: number; socialSecurity: number; incomeTax: number; netPay: number;
+}
+export interface PayrollRunDetails { summary: PayrollRunSummary; payslips: Payslip[]; }

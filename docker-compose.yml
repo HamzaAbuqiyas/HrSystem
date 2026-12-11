@@ -159,6 +159,26 @@ services:
       redis:
         condition: service_healthy
 
+  payroll-api:
+    build:
+      context: .
+      dockerfile: src/Services/Payroll/Payroll.Api/Dockerfile
+    container_name: payroll-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
+      # Its OWN database (payrolldb), on the same PostgreSQL server as Leave to save memory.
+      ConnectionStrings__PayrollDb: "Host=leave-db;Port=5432;Database=payrolldb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ApiSettings__EmployeesUrl: "http://employees-api:8080"
+      ApiSettings__LeaveUrl: "http://leave-api:8080"
+      Database__MigrateOnStartup: "true"
+      <<: [*message-broker, *jwt]
+    depends_on:
+      leave-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   identity-api:
     build:
       context: .
@@ -190,6 +210,7 @@ services:
       ReverseProxy__Clusters__employees__Destinations__d1__Address: "http://employees-api:8080"
       ReverseProxy__Clusters__leave__Destinations__d1__Address: "http://leave-api:8080"
       ReverseProxy__Clusters__attendance__Destinations__d1__Address: "http://attendance-api:8080"
+      ReverseProxy__Clusters__payroll__Destinations__d1__Address: "http://payroll-api:8080"
       <<: *jwt
     ports:
       - "8000:8080"          # http://localhost:8000 = the whole HrSystem API
@@ -198,6 +219,7 @@ services:
       - employees-api
       - leave-api
       - attendance-api
+      - payroll-api
 
   # ---------- Front end ----------
 

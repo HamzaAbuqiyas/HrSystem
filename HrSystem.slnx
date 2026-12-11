@@ -34,9 +34,13 @@
   <Folder Name="/src/Services/Notifications/">
     <Project Path="src/Services/Notifications/Notifications.Worker/Notifications.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Payroll/">
+    <Project Path="src/Services/Payroll/Payroll.Api/Payroll.Api.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Employees.IntegrationTests/Employees.IntegrationTests.csproj" />
     <Project Path="tests/Employees.UnitTests/Employees.UnitTests.csproj" />
     <Project Path="tests/Leave.IntegrationTests/Leave.IntegrationTests.csproj" />
+    <Project Path="tests/Payroll.UnitTests/Payroll.UnitTests.csproj" />
   </Folder>
 </Solution>

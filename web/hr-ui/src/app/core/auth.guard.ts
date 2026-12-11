@@ -12,3 +12,8 @@ export const managerGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.isManagerOrAdmin() ? true : inject(Router).createUrlTree(['/']);
 };
+
+export const adminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isAdmin() ? true : inject(Router).createUrlTree(['/']);
+};

@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, OrgChartNode } from './models';
+import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip } from './models';
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -58,6 +58,28 @@ export class ApiService {
   }
   removeHoliday(date: string) {
     return firstValueFrom(this.http.delete<void>(`/api/leaves/holidays/${date}`));
+  }
+  payrollRuns() {
+    return firstValueFrom(this.http.get<PayrollRunSummary[]>("/api/payroll/runs"));
+  }
+  payrollRun(id: string) {
+    return firstValueFrom(this.http.get<PayrollRunDetails>(`/api/payroll/runs/${id}`));
+  }
+  runPayroll(year: number, month: number) {
+    return firstValueFrom(this.http.post<PayrollRunSummary>("/api/payroll/runs", { year, month }));
+  }
+  myPayslips() {
+    return firstValueFrom(this.http.get<Payslip[]>("/api/payroll/payslips/me"));
+  }
+  // A file needs the JWT too, so we download it with HttpClient (the interceptor adds the token), not with a plain link.
+  async downloadPayslip(p: Payslip) {
+    const blob = await firstValueFrom(this.http.get(`/api/payroll/payslips/${p.id}/pdf`, { responseType: "blob" }));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `payslip-${p.year}-${String(p.month).padStart(2, "0")}-${p.employeeName.replace(/ /g, "-")}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   // Attendance service
