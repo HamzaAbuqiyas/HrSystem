@@ -11,6 +11,7 @@ public static class StatusCodeMapper
         OperationStatus.NotFound => StatusCodes.Status404NotFound,
         OperationStatus.Conflict => StatusCodes.Status409Conflict,
         OperationStatus.Invalid => StatusCodes.Status400BadRequest,
+        OperationStatus.Forbidden => StatusCodes.Status403Forbidden,
         _ => StatusCodes.Status500InternalServerError
     };
 }

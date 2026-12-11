@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using BuildingBlocks.Behaviors;
 using Employees.Application.Employees;
 using FluentValidation;
@@ -11,6 +12,7 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<EmployeeRules>(); 
+        services.TryAddSingleton(TimeProvider.System); // "now", replaceable in tests
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
 
         // Mapster: load the special mapping rules (classes that implement IRegister, e.g. EmployeeMappingConfig).

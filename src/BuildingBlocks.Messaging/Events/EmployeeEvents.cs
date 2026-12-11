@@ -9,3 +9,11 @@ public record EmployeeCreatedIntegrationEvent(
     Guid DepartmentId) : IntegrationEvent;
 
 public record EmployeeDeactivatedIntegrationEvent(Guid EmployeeId) : IntegrationEvent;
+
+// Published by Employees when a manager submits a performance review (Notifications emails the employee).
+public record PerformanceReviewSubmittedIntegrationEvent(
+    Guid ReviewId,
+    Guid EmployeeId,
+    int Year,
+    int Quarter,
+    string ReviewerName) : IntegrationEvent;

@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip } from './models';
+import { AttendanceRecord, Department, Employee, EmployeeForm, Holiday, Leave, LeaveBalance, LeaveCalendar, LeaveType, EmployeeStats, LeaveStats, OrgChartNode, PayrollRunDetails, PayrollRunSummary, Payslip, Review } from './models';
 
 // One place for all calls. Every URL goes to the GATEWAY (/api/...), never to a service directly.
 @Injectable({ providedIn: 'root' })
@@ -73,6 +73,18 @@ export class ApiService {
   }
   leaveStats(year: number) {
     return firstValueFrom(this.http.get<LeaveStats>(`/api/leaves/stats?year=${year}`));
+  }
+  myReviews() { return firstValueFrom(this.http.get<Review[]>("/api/reviews/mine")); }
+  teamReviews() { return firstValueFrom(this.http.get<Review[]>("/api/reviews/team")); }
+  startReview(employeeId: string, year: number, quarter: number) {
+    return firstValueFrom(this.http.post<Review>("/api/reviews", { employeeId, year, quarter }));
+  }
+  writeReview(id: string, body: { rating: number | null; strengths: string; improvements: string; goals: string }) {
+    return firstValueFrom(this.http.put<void>(`/api/reviews/${id}`, body));
+  }
+  submitReview(id: string) { return firstValueFrom(this.http.post<void>(`/api/reviews/${id}/submit`, {})); }
+  acknowledgeReview(id: string, comment: string) {
+    return firstValueFrom(this.http.post<void>(`/api/reviews/${id}/acknowledge`, { comment }));
   }
   myPayslips() {
     return firstValueFrom(this.http.get<Payslip[]>("/api/payroll/payslips/me"));

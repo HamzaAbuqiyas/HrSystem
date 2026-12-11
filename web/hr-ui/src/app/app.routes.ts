@@ -10,6 +10,7 @@ export const routes: Routes = [
   { path: 'org-chart', canActivate: [authGuard], loadComponent: () => import('./pages/org-chart').then(m => m.OrgChartPage) },
   { path: 'calendar', canActivate: [authGuard], loadComponent: () => import('./pages/calendar').then(m => m.CalendarPage) },
   { path: 'leaves', canActivate: [authGuard], loadComponent: () => import('./pages/leaves').then(m => m.LeavesPage) },
+  { path: 'reviews', canActivate: [authGuard], loadComponent: () => import('./pages/reviews').then(m => m.ReviewsPage) },
   { path: 'payslips', canActivate: [authGuard], loadComponent: () => import('./pages/payslips').then(m => m.PayslipsPage) },
   { path: 'payroll', canActivate: [authGuard, adminGuard], loadComponent: () => import('./pages/payroll').then(m => m.PayrollPage) },
   { path: 'reports', canActivate: [authGuard, adminGuard], loadComponent: () => import('./pages/reports/reports').then(m => m.ReportsPage) },

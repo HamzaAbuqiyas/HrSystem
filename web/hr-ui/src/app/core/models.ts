@@ -93,3 +93,10 @@ export interface EmployeeStats {
   byDepartment: DepartmentStats[]; hiresLast12Months: { year: number; month: number; hires: number }[];
 }
 export interface LeaveStats { year: number; pendingRequests: number; onLeaveToday: number; byMonth: { month: number; annual: number; sick: number; unpaid: number }[]; }
+
+export type ReviewStatus = 'Draft' | 'Submitted' | 'Acknowledged';
+export interface Review {
+  id: string; employeeId: string; employeeName: string; reviewerName: string; year: number; quarter: number; rating: number | null;
+  strengths: string; improvements: string; goals: string; status: ReviewStatus; employeeComment: string | null;
+  createdAtUtc: string; submittedAtUtc: string | null; acknowledgedAtUtc: string | null;
+}

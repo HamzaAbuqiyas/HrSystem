@@ -161,3 +161,81 @@ public class EmployeeProfileTests(EmployeesApiFactory factory) : IClassFixture<E
         Assert.DoesNotContain(roots!, n => n.Id == report.Id);
     }
 }
+
+public class PerformanceReviewTests(EmployeesApiFactory factory) : IClassFixture<EmployeesApiFactory>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private record Review(Guid Id, Guid EmployeeId, string Status, int? Rating, string ReviewerName);
+
+    private HttpClient ClientAs(string role, Guid? employeeId = null)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestJwt.Create(role, employeeId));
+        return client;
+    }
+
+    // Boss manages Report.
+    private async Task<(EmployeeDto Boss, EmployeeDto Report)> HireAsync()
+    {
+        var admin = ClientAs("Admin");
+        var department = (await (await admin.PostAsJsonAsync("/api/departments", new { name = $"Rev {Guid.NewGuid():N}"[..20] }, Ct))
+            .Content.ReadFromJsonAsync<DepartmentDto>(Ct))!;
+        async Task<EmployeeDto> Hire(string first, Guid? managerId) =>
+            (await (await admin.PostAsJsonAsync("/api/employees", new
+            {
+                firstName = first, lastName = "Test", email = $"{first}.{Guid.NewGuid():N}@hrsystem.com", hireDate = "2025-01-15",
+                departmentId = department.Id, managerId, jobTitle = "Dev", monthlySalary = 1000m
+            }, Ct)).Content.ReadFromJsonAsync<EmployeeDto>(Ct))!;
+        var boss = await Hire("Boss", null);
+        return (boss, await Hire("Report", boss.Id));
+    }
+
+    [Fact]
+    public async Task FullFlow_ManagerWrites_EmployeeSeesItOnlyAfterSubmit_ThenAcknowledges()
+    {
+        var (boss, report) = await HireAsync();
+        var manager = ClientAs("Manager", boss.Id);
+        var employee = ClientAs("Employee", report.Id);
+
+        var start = await manager.PostAsJsonAsync("/api/reviews", new { employeeId = report.Id, year = 2026, quarter = 4 }, Ct);
+        Assert.Equal(HttpStatusCode.Created, start.StatusCode);
+        var review = (await start.Content.ReadFromJsonAsync<Review>(Ct))!;
+        Assert.Equal("Boss Test", review.ReviewerName);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await employee.GetAsync($"/api/reviews/{review.Id}", Ct)).StatusCode); // draft = invisible
+
+        await manager.PutAsJsonAsync($"/api/reviews/{review.Id}", new { rating = 4, strengths = "Ships on time", improvements = "", goals = "" }, Ct);
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsync($"/api/reviews/{review.Id}/submit", null, Ct)).StatusCode);
+
+        var mine = await employee.GetFromJsonAsync<List<Review>>("/api/reviews/mine", Ct);
+        Assert.Equal(4, Assert.Single(mine!).Rating);
+
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await manager.PostAsJsonAsync($"/api/reviews/{review.Id}/acknowledge", new { comment = "" }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await employee.PostAsJsonAsync($"/api/reviews/{review.Id}/acknowledge", new { comment = "Thanks" }, Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task AnotherManager_CannotReviewSomeoneElsesReport()
+    {
+        var (_, report) = await HireAsync();
+
+        var response = await ClientAs("Manager", Guid.NewGuid())
+            .PostAsJsonAsync("/api/reviews", new { employeeId = report.Id, year = 2026, quarter = 3 }, Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SameQuarterTwice_Returns409()
+    {
+        var (boss, report) = await HireAsync();
+        var manager = ClientAs("Manager", boss.Id);
+        await manager.PostAsJsonAsync("/api/reviews", new { employeeId = report.Id, year = 2026, quarter = 2 }, Ct);
+
+        var again = await manager.PostAsJsonAsync("/api/reviews", new { employeeId = report.Id, year = 2026, quarter = 2 }, Ct);
+
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+    }
+}

@@ -8,6 +8,7 @@
       <a routerLink="/leaves" routerLinkActive="active">Leave</a>
       <a routerLink="/calendar" routerLinkActive="active">Calendar</a>
       @if (auth.isManagerOrAdmin()) { <a routerLink="/approvals" routerLinkActive="active">Approvals</a> }
+      <a routerLink="/reviews" routerLinkActive="active">Reviews</a>
       <a routerLink="/payslips" routerLinkActive="active">Payslips</a>
       @if (auth.isAdmin()) { <a routerLink="/payroll" routerLinkActive="active">Payroll</a> <a routerLink="/reports" routerLinkActive="active">Reports</a> }
     </nav>

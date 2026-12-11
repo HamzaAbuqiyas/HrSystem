@@ -75,6 +75,7 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 - **Observability** — OpenTelemetry → .NET Aspire dashboard: one request = one trace across 6 services.
 - **Tests** — unit tests (domain + validators) and integration tests with **Testcontainers** (real SQL Server / PostgreSQL), MassTransit test harness and a fake gRPC client.
 - **HR features** — employee profiles (job title, phone, birth date, salary visible only to Admin / the employee themself), recursive **org chart**, leave **balance** per type, leave counted in **working days**, month **team calendar** with holidays, admin-managed public holidays.
+- **Performance reviews** — a new DDD aggregate in Employees (Draft → Submitted → Acknowledged, rules inside the entity), only the direct manager or an admin writes, drafts are invisible to the employee, a domain event becomes an integration event (outbox) and an email.
 - **Payroll** — one run per month (`409` on a second try): salary from Employees, unpaid leave days from Leave, social security + income tax rates from configuration, payslip **PDF**, email to every employee.
 - **Reports** — KPI tiles and charts (headcount and payroll by department, leave days per month by type, hires), color-blind-safe palette, hover tooltips, table view.
 - **CI** — GitHub Actions: build, all tests, Angular build, Docker images.
@@ -157,7 +158,7 @@ ASP.NET Core Identity · JWT · YARP · OpenTelemetry · .NET Aspire dashboard �
 Angular 22 · nginx · Docker · docker compose · GitHub Actions
 
 ## 🔮 Future ideas
-Performance reviews · multi-tenancy (SaaS) · Kubernetes.
+Multi-tenancy (SaaS) · Kubernetes.
 
 ---
 

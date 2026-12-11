@@ -9,5 +9,7 @@ public interface IApplicationDbContext
 
     DbSet<Department> Departments { get; }
 
+    DbSet<PerformanceReview> PerformanceReviews { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
