@@ -22,11 +22,17 @@
   <Folder Name="/src/Services/Audit/">
     <Project Path="src/Services/Audit/Audit.Api/Audit.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Development/">
+    <Project Path="src/Services/Development/Development.Api/Development.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Employees/">
     <Project Path="src/Services/Employees/Employees.Api/Employees.Api.csproj" />
     <Project Path="src/Services/Employees/Employees.Application/Employees.Application.csproj" />
     <Project Path="src/Services/Employees/Employees.Domain/Employees.Domain.csproj" />
     <Project Path="src/Services/Employees/Employees.Infrastructure/Employees.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/Engagement/">
+    <Project Path="src/Services/Engagement/Engagement.Api/Engagement.Api.csproj" />
   </Folder>
   <Folder Name="/src/Services/Expenses/">
     <Project Path="src/Services/Expenses/Expenses.Api/Expenses.Api.csproj" />
@@ -43,6 +49,9 @@
   <Folder Name="/src/Services/Notifications/">
     <Project Path="src/Services/Notifications/Notifications.Worker/Notifications.Worker.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Onboarding/">
+    <Project Path="src/Services/Onboarding/Onboarding.Api/Onboarding.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Payroll/">
     <Project Path="src/Services/Payroll/Payroll.Api/Payroll.Api.csproj" />
   </Folder>
@@ -50,8 +59,10 @@
     <Project Path="src/Services/Recruitment/Recruitment.Api/Recruitment.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Development.UnitTests/Development.UnitTests.csproj" />
     <Project Path="tests/Employees.IntegrationTests/Employees.IntegrationTests.csproj" />
     <Project Path="tests/Employees.UnitTests/Employees.UnitTests.csproj" />
+    <Project Path="tests/Engagement.UnitTests/Engagement.UnitTests.csproj" />
     <Project Path="tests/Leave.IntegrationTests/Leave.IntegrationTests.csproj" />
     <Project Path="tests/Payroll.UnitTests/Payroll.UnitTests.csproj" />
     <Project Path="tests/Recruitment.UnitTests/Recruitment.UnitTests.csproj" />

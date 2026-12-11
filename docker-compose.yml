@@ -252,6 +252,57 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  onboarding-api:
+    build:
+      context: .
+      dockerfile: src/Services/Onboarding/Onboarding.Api/Dockerfile
+    container_name: onboarding-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
+      ConnectionStrings__OnboardingDb: "Host=leave-db;Port=5432;Database=onboardingdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      Database__MigrateOnStartup: "true"
+      <<: [*message-broker, *jwt]
+    depends_on:
+      leave-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  development-api:
+    build:
+      context: .
+      dockerfile: src/Services/Development/Development.Api/Dockerfile
+    container_name: development-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
+      ConnectionStrings__DevelopmentDb: "Host=leave-db;Port=5432;Database=developmentdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      Database__MigrateOnStartup: "true"
+      <<: [*message-broker, *jwt]
+    depends_on:
+      leave-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  engagement-api:
+    build:
+      context: .
+      dockerfile: src/Services/Engagement/Engagement.Api/Dockerfile
+    container_name: engagement-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
+      ConnectionStrings__EngagementDb: "Host=leave-db;Port=5432;Database=engagementdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      Database__MigrateOnStartup: "true"
+      <<: [*message-broker, *jwt]
+    depends_on:
+      leave-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   identity-api:
     build:
       context: .
@@ -288,6 +339,9 @@ services:
       ReverseProxy__Clusters__expenses__Destinations__d1__Address: "http://expenses-api:8080"
       ReverseProxy__Clusters__assets__Destinations__d1__Address: "http://assets-api:8080"
       ReverseProxy__Clusters__audit__Destinations__d1__Address: "http://audit-api:8080"
+      ReverseProxy__Clusters__onboarding__Destinations__d1__Address: "http://onboarding-api:8080"
+      ReverseProxy__Clusters__development__Destinations__d1__Address: "http://development-api:8080"
+      ReverseProxy__Clusters__engagement__Destinations__d1__Address: "http://engagement-api:8080"
       <<: *jwt
     ports:
       - "8000:8080"          # http://localhost:8000 = the whole HrSystem API
@@ -301,6 +355,9 @@ services:
       - expenses-api
       - assets-api
       - audit-api
+      - onboarding-api
+      - development-api
+      - engagement-api
 
   # ---------- Front end ----------
 

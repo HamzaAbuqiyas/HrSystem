@@ -49,6 +49,11 @@ public class AuditConsumer<T>(AuditContext db, ILogger<AuditConsumer<T>> logger)
             x.Approved ? $"Your expense claim \"{x.Description}\" ({x.Amount:N2}) was approved and will be paid with your next salary."
                        : $"Your expense claim \"{x.Description}\" was rejected{(x.Reason is null ? "" : $": {x.Reason}")}."),
         CandidateAppliedIntegrationEvent x => ("Recruitment", null, $"{x.FullName} applied for {x.JobTitle}", null),
+        TrainingAssignedIntegrationEvent x => ("Development", x.EmployeeId, $"Training assigned: {x.CourseTitle}",
+            $"New training for you: \"{x.CourseTitle}\"{(x.Mandatory ? " (mandatory)" : "")}{(x.DueDate is { } d ? $", due {d:MMM d}" : "")}."),
+        ChecklistCompletedIntegrationEvent x => ("Onboarding", x.EmployeeId, $"{x.Kind} of {x.EmployeeName} completed",
+            x.Kind == "Onboarding" ? "Your onboarding checklist is complete. Welcome aboard! 🚀" : null),
+        AnnouncementPublishedIntegrationEvent x => ("Engagement", null, $"Announcement published: {x.Title}", null),
         _ => ("System", null, e.GetType().Name, null)
     };
 }

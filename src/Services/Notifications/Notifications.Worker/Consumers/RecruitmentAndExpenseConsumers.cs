@@ -29,3 +29,16 @@ public class ExpenseClaimDecidedConsumer(IEmployeesApi employeesApi, INotificati
         await sender.SendAsync(employee.Email, claim.Approved ? "Expense claim approved ✅" : "Expense claim rejected", body, context.CancellationToken);
     }
 }
+
+public class TrainingAssignedConsumer(IEmployeesApi employeesApi, INotificationSender sender) : IConsumer<TrainingAssignedIntegrationEvent>
+{
+    public async Task Consume(ConsumeContext<TrainingAssignedIntegrationEvent> context)
+    {
+        var t = context.Message;
+        var employee = await employeesApi.GetEmployeeAsync(t.EmployeeId, context.CancellationToken);
+        var due = t.DueDate is { } d ? $" Please complete it by {d:MMMM d, yyyy}." : "";
+        await sender.SendAsync(employee.Email, $"New training: {t.CourseTitle}",
+            $"Hi {employee.FirstName}, the course \"{t.CourseTitle}\" was assigned to you{(t.Mandatory ? " (mandatory)" : "")}.{due} Open Training in HrSystem to start.",
+            context.CancellationToken);
+    }
+}

@@ -97,7 +97,7 @@ public class Employee : AggregateRoot
             return; // already inactive: nothing happened, so nothing to announce
 
         IsActive = false;
-        AddDomainEvent(new EmployeeDeactivated(Id)); // 📣
+        AddDomainEvent(new EmployeeDeactivated(Id, $"{FirstName} {LastName}")); // 📣
     }
 
     public void Reactivate()

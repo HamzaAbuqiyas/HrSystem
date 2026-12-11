@@ -8,7 +8,8 @@ public record EmployeeCreatedIntegrationEvent(
     string Email,
     Guid DepartmentId) : IntegrationEvent;
 
-public record EmployeeDeactivatedIntegrationEvent(Guid EmployeeId) : IntegrationEvent;
+// FullName was added later: optional, so old messages (without it) still deserialize.
+public record EmployeeDeactivatedIntegrationEvent(Guid EmployeeId, string? FullName = null) : IntegrationEvent;
 
 // Published by Employees when a manager submits a performance review (Notifications emails the employee).
 public record PerformanceReviewSubmittedIntegrationEvent(

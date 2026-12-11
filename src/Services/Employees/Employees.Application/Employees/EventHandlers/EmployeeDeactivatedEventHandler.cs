@@ -14,6 +14,6 @@ public class EmployeeDeactivatedEventHandler(IPublishEndpoint publishEndpoint, I
         logger.LogInformation("Domain event handled: {DomainEvent}", domainEvent.GetType().Name);
 
         await publishEndpoint.Publish(
-            new EmployeeDeactivatedIntegrationEvent(domainEvent.EmployeeId.Value), cancellationToken);
+            new EmployeeDeactivatedIntegrationEvent(domainEvent.EmployeeId.Value, domainEvent.FullName), cancellationToken);
     }
 }
