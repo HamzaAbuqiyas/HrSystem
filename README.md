@@ -9,6 +9,10 @@ admin reports with charts, **recruitment** (public careers page + hiring pipelin
 **equipment tracking**, **onboarding / offboarding checklists**, **goals (OKRs)**, **training and certificates**, **announcements and anonymous pulse surveys**,
 an **audit log** of every business event, in-app notifications and emails, login with roles. Everything runs with **one command** in Docker.
 
+> **📈 Load-tested for a 5,000-employee company:** 5,000 logins, the 9:00 rush (5,729 arrivals in 5 minutes) and
+> **600 users at the same time** (147,864 requests): **0% failed requests, 95% answered in 160 ms**.
+> Proof (k6 reports + screenshots): [Load test](#-load-test-5000-employees).
+
 It was built **one phase at a time** (see [`docs/ROADMAP.md`](docs/ROADMAP.md)), so each pattern is used where it makes sense
 rather than everywhere.
 
@@ -172,9 +176,37 @@ dotnet test HrSystem.slnx     # 125 tests; needs Docker running (Testcontainers)
 | Unit | domain rules, validators, calculators (no database) | `*.UnitTests` |
 | Integration | the real API in memory + a real database (Testcontainers), test JWTs, MassTransit test harness: rules, permissions, outbox, consumers, reference data | `*.IntegrationTests` |
 | End-to-end | the whole stack in Docker, 23 pages in a real browser (Playwright) | `tests/e2e` — runs in CI |
-| Load | a 5,000-person company: the 9:00 rush and 600 users at once (k6). **0% errors, p95 160 ms** after the fixes it found | [`tests/load`](tests/load/README.md) |
+| Load | a 5,000-person company: the 9:00 rush and 600 users at once (k6). **0% errors, p95 160 ms** after the fixes it found | [`tests/load`](tests/load/README.md), [results](#-load-test-5000-employees) |
 
 Browser smoke test locally (stack running): `cd tests/e2e && npm ci && npx playwright install chromium && ADMIN_PASSWORD=... node smoke.mjs`
+
+## 📈 Load test (5,000 employees)
+
+A script hires a whole company through the API (50 departments, 250 managers, 4,750 employees, **5,000 logins**),
+then [k6](https://k6.io) plays a real working day against the full Docker stack. Goal: **< 1% failed requests and p95 < 1 s**.
+
+| Scenario | Before the fixes | After |
+|---|---|---|
+| **9:00 rush**: everyone logs in, opens the dashboard, checks in (5,729 arrivals, 58,290 requests) | stopped at 47%, timeouts, 55% failed | **0.00% failed**, p95 **161 ms** |
+| **600 users at the same time**, clicking 16 different pages (147,864 requests) | p95 3.06 s, Leave pages 6.5 s | **0.00% failed**, p95 **160 ms**, every page < 1 s |
+
+**k6's console output, before and after** (copied from the saved run files):
+
+![k6 console output before and after](docs/screenshots/load-test/01-console-before-after.png)
+
+**600 users at once**: users ramp 100 → 300 → 600, requests reach ~750/s, and the failed-request line stays at 0:
+
+![k6 report: 600 concurrent users](docs/screenshots/load-test/02-600-users-graphs.png)
+
+![k6 summary: 147.9k requests, 0.0% failed, 600 max users](docs/screenshots/load-test/03-600-users-summary.png)
+
+**9:00 rush**: steady ~200 requests/s for 5 minutes, p95 between 100 and 200 ms:
+
+![k6 report: morning rush](docs/screenshots/load-test/04-morning-rush-graphs.png)
+
+Measured on **one laptop** (12 CPUs, 8 GB for Docker) running all 22 containers **and** k6, so the numbers are a floor.
+What the test found and fixed (per-IP rate limit, "download all 5,000 employees", N+1 calls, too many database connections),
+how to run it and the known limits: [`tests/load/README.md`](tests/load/README.md).
 
 ## 📸 Screenshots
 
