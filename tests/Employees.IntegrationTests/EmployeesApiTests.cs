@@ -1,4 +1,5 @@
 using System.Net;
+using HrSystem.Tests.Common;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BuildingBlocks.Messaging.Events;
@@ -71,8 +72,9 @@ public class EmployeesApiTests(EmployeesApiFactory factory) : IClassFixture<Empl
         Assert.Equal(email, reloaded!.Email);
 
         // The domain event became an integration event "sent to RabbitMQ" (the in-memory harness here).
-        Assert.True(await factory.Harness.Published.Any<EmployeeCreatedIntegrationEvent>(
-            m => m.Context.Message.EmployeeId == created.Id, Ct));
+        // The EF outbox sends it a moment AFTER the request: poll for it (the harness's own Any() gives up when idle).
+        Assert.True(await Eventually.TrueAsync(() => factory.Harness.Published
+            .Select<EmployeeCreatedIntegrationEvent>(m => m.Context.Message.EmployeeId == created.Id).Any(), TimeSpan.FromSeconds(30)));
     }
 
     [Fact]

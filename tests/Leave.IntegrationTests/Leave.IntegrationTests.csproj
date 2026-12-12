@@ -9,4 +9,9 @@
     <ProjectReference Include="..\..\src\Services\Leave\Leave.Api\Leave.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- poll for a result instead of the harness's inactivity-based waiting (flaky on slow CI machines) -->
+    <Compile Include="../Common/Eventually.cs" Link="Common/Eventually.cs" />
+  </ItemGroup>
+
 </Project>

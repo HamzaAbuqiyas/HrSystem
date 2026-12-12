@@ -1,4 +1,5 @@
 using System.Net;
+using HrSystem.Tests.Common;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BuildingBlocks.Messaging.Events;
@@ -85,7 +86,8 @@ public class LeaveApiTests(LeaveApiFactory factory) : IClassFixture<LeaveApiFact
         Assert.Equal(HttpStatusCode.NoContent, approve.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode); // already decided
         // Published by the OUTBOX publisher (a few seconds later), not inside the request.
-        Assert.True(await factory.Harness.Published.Any<LeaveApprovedIntegrationEvent>(m => m.Context.Message.LeaveId == leave.Id, Ct));
+        Assert.True(await Eventually.TrueAsync(() => factory.Harness.Published
+            .Select<LeaveApprovedIntegrationEvent>(m => m.Context.Message.LeaveId == leave.Id).Any(), TimeSpan.FromSeconds(30)));
     }
 
     [Fact]
