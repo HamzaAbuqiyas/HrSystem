@@ -73,7 +73,7 @@ so these numbers are a floor, not a ceiling.
 
 ### Known limits (honest)
 
-- The admin's "Hire" form still loads every employee for the manager picker (5,000 options). A search box would be better.
-- Employee search uses `LIKE '%text%'` (no index can help). Fine at 5,000 (p95 0.8 s at 600 users); full-text search would be the next step.
+- ~~The "Hire" form loaded every employee for the manager picker~~ **fixed after the test**: a search box asks for 8 matches at a time.
+- ~~Employee search used `LIKE '%text%'`~~ (p95 0.8 s at 600 users) **fixed after the test**: "starts with" + indexes. Not re-measured yet; "contains" search would need full-text search.
 - The Aspire dashboard used ~1 CPU during the tests: in production, sample traces instead of keeping all of them.
 - One machine only: no test yet of two copies of a service behind a load balancer (high availability).
