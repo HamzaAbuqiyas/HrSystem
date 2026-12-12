@@ -31,6 +31,13 @@ public class DemoLoginsTests(DemoIdentityApiFactory factory) : IClassFixture<Dem
         Assert.Equal("e0000000-0000-0000-0000-000000000001", me!.EmployeeId);   // = Layla in seed/demo/employees.json
         Assert.Contains("Manager", me.Roles);
     }
+}
+
+// Its OWN class = its own fixture = its own database: this test DELETES the demo logins, and tests in one class share
+// one database in an order xUnit doesn't promise. (Together with the test above, it failed in CI: wrong order.)
+public class DemoLoginsOnARealSystemTests(DemoIdentityApiFactory factory) : IClassFixture<DemoIdentityApiFactory>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task DemoLogins_AreNeverAddedToASystemThatAlreadyHasEmployeeLogins()
