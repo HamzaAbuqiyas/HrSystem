@@ -18,7 +18,6 @@ export class EmployeesPage implements OnInit {
   private readonly api = inject(ApiService);
 
   readonly employees = signal<Employee[]>([]);     // the CURRENT PAGE only
-  readonly managers = signal<Employee[]>([]);      // everybody, for the hire form's manager picker (admins only)
   readonly total = signal(0);
   readonly page = signal(1);
   readonly pageSize = 25;
@@ -39,7 +38,6 @@ export class EmployeesPage implements OnInit {
   async ngOnInit() {
     try {
       this.departments.set(await this.api.departments());
-      if (this.auth.isAdmin()) this.managers.set(await this.api.employees()); // only the hire form needs everybody
     } catch (e) { this.error.set(errorMessage(e)); }
     await this.load();
   }

@@ -47,6 +47,19 @@ public class DemoCompanyTests(DemoEmployeesApiFactory factory) : IClassFixture<D
         Assert.All(team, e => Assert.Equal(Layla, e.ManagerId));
     }
 
+    [Theory]
+    [InlineData("Lay", 1)]          // start of a first name
+    [InlineData("khou", 1)]         // start of a last name, any case
+    [InlineData("Layla Had", 1)]    // first name + start of the last name
+    [InlineData("Software", 2)]     // start of a job title
+    [InlineData("employee@", 1)]    // start of an email
+    [InlineData("ayla", 0)]         // the MIDDLE of a name: not a match any more (prefix search can use an index)
+    public async Task Search_MatchesTheStartOfNamesEmailsAndJobTitles(string search, int expected)
+    {
+        var page = await Admin().GetFromJsonAsync<PagedResult<EmployeeDto>>($"/api/employees/page?search={Uri.EscapeDataString(search)}", Ct);
+        Assert.Equal(expected, page!.Total);
+    }
+
     [Fact]
     public async Task DemoPeople_DoNotTriggerEmployeeCreatedEvents()
     {

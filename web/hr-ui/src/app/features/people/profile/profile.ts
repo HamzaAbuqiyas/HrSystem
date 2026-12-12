@@ -22,7 +22,6 @@ export class ProfilePage {
   readonly employee = signal<Employee | null>(null);
   readonly form = signal<EmployeeForm | null>(null);
   readonly departments = signal<Department[]>([]);
-  readonly others = signal<Employee[]>([]);
   readonly error = signal('');
   readonly message = signal('');
 
@@ -55,7 +54,6 @@ export class ProfilePage {
       this.form.set(toEmployeeForm(employee));
       if (this.auth.isAdmin()) {
         this.departments.set(await this.api.departments());
-        this.others.set((await this.api.employees()).filter(e => e.id !== id));
       }
     } catch (e) {
       this.error.set(errorMessage(e));

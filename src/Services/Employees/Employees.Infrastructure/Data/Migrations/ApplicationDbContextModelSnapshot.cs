@@ -157,7 +157,13 @@ namespace Employees.Infrastructure.Data.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("FirstName");
+
+                    b.HasIndex("JobTitle");
+
                     b.HasIndex("ManagerId");
+
+                    b.HasIndex("LastName", "FirstName");
 
                     b.ToTable("Employees");
                 });

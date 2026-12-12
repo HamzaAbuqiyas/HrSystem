@@ -23,6 +23,11 @@ public class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.HasIndex(e => e.Email).IsUnique();
         builder.Property(e => e.JobTitle).IsRequired().HasMaxLength(100);
         builder.Property(e => e.PhoneNumber).HasMaxLength(30);
+        // Search matches the START of these columns (LIKE 'text%'), which an index can answer without reading every row.
+        // (LastName, FirstName) also serves the list's sort order.
+        builder.HasIndex(e => new { e.LastName, e.FirstName });
+        builder.HasIndex(e => e.FirstName);
+        builder.HasIndex(e => e.JobTitle);
         builder.Property(e => e.MonthlySalary).HasPrecision(18, 2); // money: never float/double
 
         builder.HasOne(e => e.Department)

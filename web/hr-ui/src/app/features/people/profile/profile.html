@@ -32,7 +32,7 @@
   @if (auth.isAdmin() && form(); as f) {
     <section class="card">
       <h3>Edit</h3>
-      <app-employee-form [value]="f" [departments]="departments()" [managers]="others()"
+      <app-employee-form [value]="f" [departments]="departments()" [employeeId]="employee()?.id ?? null"
                          submitLabel="Save changes" (save)="saveChanges($event)" />
     </section>
   }

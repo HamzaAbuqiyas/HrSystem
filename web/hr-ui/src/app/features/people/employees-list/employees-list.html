@@ -6,7 +6,7 @@
   <div class="grid wide-first">
     <section class="card">
       <h3>Hire an employee</h3>
-      <app-employee-form [value]="newEmployee()" [departments]="departments()" [managers]="managers()"
+      <app-employee-form [value]="newEmployee()" [departments]="departments()"
                          submitLabel="Hire" (save)="addEmployee($event)" />
     </section>
     <form class="card" (ngSubmit)="addDepartment()">

@@ -22,10 +22,7 @@
       </select>
     </label>
     <label>Manager
-      <select name="managerId" [(ngModel)]="form.managerId">
-        <option [ngValue]="null">— none —</option>
-        @for (e of managers(); track e.id) { <option [ngValue]="e.id">{{ e.firstName }} {{ e.lastName }}</option> }
-      </select>
+      <app-employee-picker [(value)]="form.managerId" [exclude]="employeeId()" placeholder="Search a manager (optional)…" />
     </label>
   </div>
   <button type="submit">{{ submitLabel() }}</button>

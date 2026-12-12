@@ -1,0 +1,20 @@
+@if (value()) {
+  <div class="chosen">
+    <span>{{ selectedName() || '…' }}</span>
+    <button type="button" class="link" (click)="clear()" aria-label="Remove">✕</button>
+  </div>
+} @else {
+  <div class="picker">
+    <input #box type="search" [placeholder]="placeholder()" (input)="onType(box.value)" autocomplete="off" />
+    @if (searching()) { <div class="hint">Searching…</div> }
+    @if (results().length) {
+      <ul class="results" role="listbox">
+        @for (o of results(); track o.id) {
+          <li role="option" (mousedown)="$event.preventDefault()" (click)="choose(o, box)">
+            <strong>{{ o.name }}</strong> <span class="detail">{{ o.detail }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}

@@ -19,9 +19,14 @@ public class GetEmployeesPageQueryHandler(IApplicationDbContext context) : IRequ
         if (request.DepartmentId is { } departmentId) query = query.Where(e => e.DepartmentId == departmentId);
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var text = request.Search.Trim();
-            // LIKE '%text%' in SQL (Contains). Fine for thousands of rows; millions would need full-text search.
-            query = query.Where(e => (e.FirstName + " " + e.LastName).Contains(text) || e.Email.Contains(text) || e.JobTitle.Contains(text));
+            // "Starts with" (LIKE 'text%'), NOT "contains" (LIKE '%text%'): a leading % forces SQL Server to read every row,
+            // a prefix can use the indexes (see EmployeeConfiguration). Trade-off: "mad" no longer finds "Ahmad".
+            // Two words ("Layla Had") = first name + last name. Millions of rows / "contains" would need full-text search.
+            var words = request.Search.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var first = words[0];
+            query = words.Length == 2
+                ? query.Where(e => e.FirstName.StartsWith(first) && e.LastName.StartsWith(words[1]))
+                : query.Where(e => e.FirstName.StartsWith(first) || e.LastName.StartsWith(first) || e.Email.StartsWith(first) || e.JobTitle.StartsWith(first));
         }
 
         var total = await query.CountAsync(cancellationToken);

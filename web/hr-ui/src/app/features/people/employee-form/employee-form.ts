@@ -1,17 +1,18 @@
 import { Component, effect, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Department, Employee, EmployeeForm } from '../../../core/models';
+import { EmployeePickerComponent } from '../../../shared/employee-picker/employee-picker';
 
 // One form for "hire" and "edit" (same fields, same rules).
 @Component({
   selector: 'app-employee-form',
-  imports: [FormsModule],
+  imports: [FormsModule, EmployeePickerComponent],
   templateUrl: './employee-form.html',
 })
 export class EmployeeFormComponent {
   readonly value = input<EmployeeForm>(emptyEmployeeForm());
   readonly departments = input<Department[]>([]);
-  readonly managers = input<Employee[]>([]);
+  readonly employeeId = input<string | null>(null); // when editing: can't be picked as their own manager
   readonly submitLabel = input('Save');
   readonly save = output<EmployeeForm>();
 
