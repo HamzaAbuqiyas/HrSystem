@@ -3,7 +3,7 @@
 // If HrSystem slows down, k6 needs more virtual users; if it runs out of them, arrivals are DROPPED (= people who gave up).
 import exec from 'k6/execution';
 import { sleep } from 'k6';
-import { users, login, checkIn, openDashboard } from './common.js';
+import { users, login, checkIn, openDashboard, summary } from './common.js';
 
 const PEAK = Number(__ENV.PEAK || 20);   // people arriving per second at the peak
 
@@ -23,7 +23,7 @@ export const options = {
     http_req_failed: ['rate<0.01'],                          // less than 1% errors
     'http_req_duration{name:login}': ['p(95)<2000'],          // 95% of logins under 2 s
     'http_req_duration{name:check-in}': ['p(95)<1000'],
-    'http_req_duration{name:ALL employees (celebrations)}': ['p(95)<1000'],
+    'http_req_duration{name:celebrations}': ['p(95)<1000'],
   },
 };
 
@@ -35,3 +35,4 @@ export default function () {
   sleep(1);                    // reads the page, then clicks "Check in"
   checkIn(user, token);
 }
+export const handleSummary = summary(__ENV.NAME || 'morning-rush');

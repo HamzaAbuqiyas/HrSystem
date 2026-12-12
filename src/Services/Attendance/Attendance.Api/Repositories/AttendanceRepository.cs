@@ -13,6 +13,10 @@ public class AttendanceRepository(AttendanceContext db) : IAttendanceRepository
     public async Task<IReadOnlyList<AttendanceRecord>> GetDayAsync(DateOnly date, CancellationToken cancellationToken = default) =>
         await db.Records.AsNoTracking().Where(r => r.Date == date).OrderBy(r => r.CheckInUtc).ToListAsync(cancellationToken);
 
+    // SELECT COUNT(*) ... WHERE Date = @date  (uses the Date index; one number travels, not 5,000 rows)
+    public Task<int> CountDayAsync(DateOnly date, CancellationToken cancellationToken = default) =>
+        db.Records.CountAsync(r => r.Date == date, cancellationToken);
+
     public async Task<IReadOnlyList<AttendanceRecord>> GetHistoryAsync(Guid employeeId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
         await db.Records.AsNoTracking()
             .Where(r => r.EmployeeId == employeeId && r.Date >= from && r.Date <= to)

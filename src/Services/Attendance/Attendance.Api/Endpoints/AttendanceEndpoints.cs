@@ -49,6 +49,10 @@ public static class AttendanceEndpoints
         group.MapGet("/today", async (IAttendanceRepository repository, TimeProvider clock, CancellationToken ct) =>
             Results.Ok(await repository.GetDayAsync(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), ct)));
 
+        // GET /api/attendance/today/count   -> { "count": 4210 }  (the dashboard only shows the number)
+        group.MapGet("/today/count", async (IAttendanceRepository repository, TimeProvider clock, CancellationToken ct) =>
+            Results.Ok(new { count = await repository.CountDayAsync(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), ct) }));
+
         // GET /api/attendance/employees/{employeeId}/today
         group.MapGet("/employees/{employeeId:guid}/today", async (Guid employeeId, IAttendanceRepository repository, TimeProvider clock, CancellationToken ct) =>
         {

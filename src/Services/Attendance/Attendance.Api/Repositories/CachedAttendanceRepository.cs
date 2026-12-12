@@ -52,6 +52,10 @@ public class CachedAttendanceRepository(IAttendanceRepository inner, IDistribute
         return records;
     }
 
+    // Not cached: a COUNT on an indexed column is cheap, and the cached day list is thrown away on every check-in.
+    public Task<int> CountDayAsync(DateOnly date, CancellationToken cancellationToken = default) =>
+        inner.CountDayAsync(date, cancellationToken);
+
     // History ranges are not cached: rarely read, many possible ranges.
     public Task<IReadOnlyList<AttendanceRecord>> GetHistoryAsync(Guid employeeId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
         inner.GetHistoryAsync(employeeId, from, to, cancellationToken);

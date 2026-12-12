@@ -46,6 +46,9 @@ services:
     image: postgres:18
     container_name: leave-db
     restart: unless-stopped   # crashed or Docker restarted -> start again
+    # ONE PostgreSQL server for 10 services. Its connection limit is shared by all of them: the default 100 ran out
+    # under load ("53300: too many clients"). Budget: each service gets a share (Maximum Pool Size below, 170 in total).
+    command: ["postgres", "-c", "max_connections=200"]
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${LEAVE_DB_PASSWORD}
@@ -135,7 +138,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       ApiSettings__EmployeesUrl: "http://employees-api:8080"   # team check (who reports to whom)
-      ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=40"
       GrpcSettings__LeavePolicyUrl: "http://leavepolicy-grpc:8080"
       <<: [*message-broker, *jwt]
     depends_on:
@@ -171,7 +174,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       # Its OWN database (attendancedb), on the same PostgreSQL server as Leave to save memory.
-      ConnectionStrings__AttendanceDb: "Host=leave-db;Port=5432;Database=attendancedb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__AttendanceDb: "Host=leave-db;Port=5432;Database=attendancedb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=30"
       ConnectionStrings__Redis: "redis:6379"
       Database__MigrateOnStartup: "true"
       <<: *jwt
@@ -191,7 +194,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"   # traces/metrics/logs -> dashboard
       # Its OWN database (payrolldb), on the same PostgreSQL server as Leave to save memory.
-      ConnectionStrings__PayrollDb: "Host=leave-db;Port=5432;Database=payrolldb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__PayrollDb: "Host=leave-db;Port=5432;Database=payrolldb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=10"
       ApiSettings__EmployeesUrl: "http://employees-api:8080"
       ApiSettings__LeaveUrl: "http://leave-api:8080"
       ApiSettings__ExpensesUrl: "http://expenses-api:8080"
@@ -214,7 +217,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
-      ConnectionStrings__RecruitmentDb: "Host=leave-db;Port=5432;Database=recruitmentdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__RecruitmentDb: "Host=leave-db;Port=5432;Database=recruitmentdb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=10"
       Database__MigrateOnStartup: "true"
       ApiSettings__EmployeesUrl: "http://employees-api:8080"
       <<: [*message-broker, *jwt, *seed]
@@ -236,7 +239,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
       ApiSettings__EmployeesUrl: "http://employees-api:8080"   # team check (who reports to whom)
-      ConnectionStrings__ExpensesDb: "Host=leave-db;Port=5432;Database=expensesdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__ExpensesDb: "Host=leave-db;Port=5432;Database=expensesdb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=10"
       Database__MigrateOnStartup: "true"
       <<: [*message-broker, *jwt, *seed]
     volumes:
@@ -256,7 +259,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
-      ConnectionStrings__AssetsDb: "Host=leave-db;Port=5432;Database=assetsdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__AssetsDb: "Host=leave-db;Port=5432;Database=assetsdb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=10"
       Database__MigrateOnStartup: "true"
       <<: [*message-broker, *jwt, *seed]
     volumes:
@@ -276,7 +279,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
-      ConnectionStrings__AuditDb: "Host=leave-db;Port=5432;Database=auditdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__AuditDb: "Host=leave-db;Port=5432;Database=auditdb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=20"
       Database__MigrateOnStartup: "true"
       <<: [*message-broker, *jwt]
     depends_on:
@@ -294,7 +297,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
-      ConnectionStrings__OnboardingDb: "Host=leave-db;Port=5432;Database=onboardingdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__OnboardingDb: "Host=leave-db;Port=5432;Database=onboardingdb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=10"
       Database__MigrateOnStartup: "true"
       <<: [*message-broker, *jwt, *seed]
     volumes:
@@ -314,7 +317,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
-      ConnectionStrings__DevelopmentDb: "Host=leave-db;Port=5432;Database=developmentdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__DevelopmentDb: "Host=leave-db;Port=5432;Database=developmentdb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=10"
       Database__MigrateOnStartup: "true"
       <<: [*message-broker, *jwt, *seed]
     volumes:
@@ -334,7 +337,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       OTEL_EXPORTER_OTLP_ENDPOINT: "http://aspire-dashboard:18889"
-      ConnectionStrings__EngagementDb: "Host=leave-db;Port=5432;Database=engagementdb;Username=postgres;Password=${LEAVE_DB_PASSWORD}"
+      ConnectionStrings__EngagementDb: "Host=leave-db;Port=5432;Database=engagementdb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=20"
       Database__MigrateOnStartup: "true"
       <<: [*message-broker, *jwt, *seed]
     volumes:

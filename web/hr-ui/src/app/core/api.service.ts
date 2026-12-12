@@ -184,6 +184,10 @@ export class ApiService {
   myToday(employeeId: string) {
     return firstValueFrom(this.http.get<AttendanceRecord>(`/api/attendance/employees/${employeeId}/today`));
   }
+  // How many people checked in today: one number (the list is 1 MB for 5,000 people).
+  todayCount() {
+    return firstValueFrom(this.http.get<{ count: number }>('/api/attendance/today/count'));
+  }
   today() {
     return firstValueFrom(this.http.get<AttendanceRecord[]>('/api/attendance/today'));
   }

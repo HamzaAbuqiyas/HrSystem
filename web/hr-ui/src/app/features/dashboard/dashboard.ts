@@ -64,7 +64,7 @@ export class DashboardPage implements OnInit {
       if (this.auth.isManagerOrAdmin()) {
         tasks.push(
           this.api.employeesPage({ page: 1, pageSize: 1 }).then(p => this.employeeCount.set(p.total)), // a count, not 5,000 rows
-          this.api.today().then(list => this.presentToday.set(list.length)));
+          this.api.todayCount().then(r => this.presentToday.set(r.count)));
       }
       tasks.push(
         this.api.announcements(3).then(n => this.news.set(n)),

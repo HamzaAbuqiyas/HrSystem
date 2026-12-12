@@ -12,7 +12,7 @@ Remove-Item $log, "$here\results\$Name.done" -ErrorAction SilentlyContinue
 docker run --rm -i -p 5665:5665 -v "${here}:/scripts" `
   -e K6_WEB_DASHBOARD=true -e K6_WEB_DASHBOARD_HOST=0.0.0.0 -e K6_WEB_DASHBOARD_PERIOD=2s `
   -e "K6_WEB_DASHBOARD_EXPORT=/scripts/results/$Name.html" `
-  grafana/k6 run @envArgs "/scripts/$Script" 2>&1 | ForEach-Object {
+  -e "NAME=$Name" grafana/k6 run @envArgs "/scripts/$Script" 2>&1 | ForEach-Object {
     $line = "$_"
     $line
     Add-Content -Path $log -Value $line -Encoding utf8
