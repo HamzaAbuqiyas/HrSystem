@@ -68,6 +68,7 @@
     <Project Path="tests/Employees.UnitTests/Employees.UnitTests.csproj" />
     <Project Path="tests/Engagement.UnitTests/Engagement.UnitTests.csproj" />
     <Project Path="tests/Expenses.IntegrationTests/Expenses.IntegrationTests.csproj" />
+    <Project Path="tests/Identity.IntegrationTests/Identity.IntegrationTests.csproj" />
     <Project Path="tests/Leave.IntegrationTests/Leave.IntegrationTests.csproj" />
     <Project Path="tests/Onboarding.IntegrationTests/Onboarding.IntegrationTests.csproj" />
     <Project Path="tests/Payroll.UnitTests/Payroll.UnitTests.csproj" />

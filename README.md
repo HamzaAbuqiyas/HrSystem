@@ -185,13 +185,13 @@ Open **https://localhost** (the browser warns about the self-signed certificate;
 ## 🧪 Tests
 
 ```bash
-dotnet test HrSystem.slnx     # 125 tests; needs Docker running (Testcontainers)
+dotnet test HrSystem.slnx     # 140 tests; needs Docker running (Testcontainers)
 ```
 
 | Level | What | Where |
 |---|---|---|
 | Unit | domain rules, validators, calculators (no database) | `*.UnitTests` |
-| Integration | the real API in memory + a real database (Testcontainers), test JWTs, MassTransit test harness: rules, permissions, outbox, consumers, reference data | `*.IntegrationTests` |
+| Integration | the real API in memory + a real database (Testcontainers), test JWTs, MassTransit test harness: rules, permissions, outbox, consumers, reference data, login / refresh-token rotation / password reset (Identity), demo seeding | `*.IntegrationTests` |
 | End-to-end | the whole stack in Docker, 23 pages in a real browser (Playwright) | `tests/e2e` — runs in CI |
 | Load | a 5,000-person company: the 9:00 rush and 600 users at once (k6). **0% errors, p95 160 ms** after the fixes it found | [`tests/load`](tests/load/README.md), [results](#-load-test-5000-employees) |
 

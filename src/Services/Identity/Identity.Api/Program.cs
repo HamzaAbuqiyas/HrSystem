@@ -77,3 +77,5 @@ app.MapAuthEndpoints();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
+
+public partial class Program; // for WebApplicationFactory in tests
