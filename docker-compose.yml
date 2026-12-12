@@ -140,7 +140,9 @@ services:
       ApiSettings__EmployeesUrl: "http://employees-api:8080"   # team check (who reports to whom)
       ConnectionStrings__LeavePostgres: "Host=leave-db;Port=5432;Database=leavedb;Username=postgres;Password=${LEAVE_DB_PASSWORD};Maximum Pool Size=40"
       GrpcSettings__LeavePolicyUrl: "http://leavepolicy-grpc:8080"
-      <<: [*message-broker, *jwt]
+      <<: [*message-broker, *jwt, *seed]
+    volumes:
+      - ./seed:/app/seed:ro                 # demo leaves (seed/demo/leaves.json)
     depends_on:
       leave-db:
         condition: service_healthy
@@ -366,12 +368,13 @@ services:
       Email__SmtpPort: "1025"
       Email__AppUrl: "http://localhost:4200"   # the link in the email opens the UI
       DataProtection__KeysPath: /app/keys      # reset-token keys survive a rebuild (volume below)
-      <<: *jwt
+      <<: [*jwt, *seed]
     depends_on:
       employees-db:
         condition: service_healthy
     volumes:
       - identity-keys:/app/keys
+      - ./seed:/app/seed:ro                 # demo logins (seed/demo/logins.json)
 
   # ---------- Gateway: the ONLY door from outside (the APIs above have no "ports") ----------
 

@@ -13,6 +13,7 @@
 x-production: &production
   ASPNETCORE_ENVIRONMENT: Production
   DOTNET_ENVIRONMENT: Production
+  Seed__Demo: "false"     # never the demo company (its passwords are public) in production
 
 x-smtp: &smtp
   Email__SmtpHost: ${SMTP_HOST:-mailpit}

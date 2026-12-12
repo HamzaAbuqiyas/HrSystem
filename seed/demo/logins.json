@@ -1,0 +1,4 @@
+[
+  { "email": "manager@hrsystem.local", "password": "Demo#2026", "employeeId": "e0000000-0000-0000-0000-000000000001", "roles": [ "Employee", "Manager" ] },
+  { "email": "employee@hrsystem.local", "password": "Demo#2026", "employeeId": "e0000000-0000-0000-0000-000000000002", "roles": [ "Employee" ] }
+]

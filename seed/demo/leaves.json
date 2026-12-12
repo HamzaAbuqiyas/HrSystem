@@ -1,0 +1,5 @@
+[
+  { "employeeId": "e0000000-0000-0000-0000-000000000003", "type": "Annual", "reason": "Family trip", "weeksFromNow": 2, "workDays": 3, "status": "Pending" },
+  { "employeeId": "e0000000-0000-0000-0000-000000000004", "type": "Sick", "reason": "Doctor appointment", "weeksFromNow": 1, "workDays": 1, "status": "Pending" },
+  { "employeeId": "e0000000-0000-0000-0000-000000000002", "type": "Annual", "reason": "Moving to a new flat", "weeksFromNow": -3, "workDays": 2, "status": "Approved" }
+]

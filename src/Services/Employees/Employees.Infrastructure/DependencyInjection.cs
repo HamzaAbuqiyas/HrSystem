@@ -61,6 +61,9 @@ public static class DependencyInjection
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await context.MigrateWithRetryAsync();
         // Empty lists <- seed/reference/employees.json (never overwrites what an admin changed).
-        await context.SeedReferenceDataAsync(scope.ServiceProvider.GetRequiredService<SeedFiles>(), "employees.json");
+        var seed = scope.ServiceProvider.GetRequiredService<SeedFiles>();
+        await context.SeedReferenceDataAsync(seed, "employees.json");
+        // Demo company <- seed/demo (only when Seed:Demo=true and there are no employees yet).
+        await context.SeedDemoCompanyAsync(seed);
     }
 }

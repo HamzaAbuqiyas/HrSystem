@@ -121,25 +121,42 @@ Every service also sends **traces, metrics and logs** (OpenTelemetry) to the **.
 - **Messaging fix worth knowing** — queues are named per service (`notifications-employee-created`, `onboarding-employee-created`): with one shared queue, two services became *competing consumers* and each event reached only one of them.
 - **CI** — GitHub Actions: build, all tests, Angular build, Docker images.
 
-## 🚀 Run it (one command)
+## 🚀 Try it in 2 minutes
 
-**Requirements:** Docker Desktop.
+**Requirements:** Docker Desktop (about 8 GB of memory for Docker).
 
 ```bash
-cp .env.example .env          # then open .env and put your own passwords / key
+git clone https://github.com/HamzaAbuqiyas/HrSystem.git && cd HrSystem
+cp .env.example .env          # example passwords: fine to try it locally (change them for anything real)
 docker compose up -d --build  # first time: a few minutes
 ```
 
+Open **http://localhost:4200**. A small **demo company** is already there (5 employees, 2 departments, leave requests waiting):
+
+| Log in as | Email | Password | Try this |
+|---|---|---|---|
+| **Admin (HR)** | `admin@hrsystem.local` | `ChangeMe_Admin1!` (from `.env.example`) | hire an employee, run payroll, reports, settings |
+| **Manager** | `manager@hrsystem.local` | `Demo#2026` | approve the 2 waiting leave requests, see the team calendar |
+| **Employee** | `employee@hrsystem.local` | `Demo#2026` | check in, request a leave, see your balance and payslips |
+
+Then open **http://localhost:8025** (Mailpit) to see the emails the system sent, and **http://localhost:18888** (Aspire)
+to follow one request as a trace across the services.
+
+The demo data comes from [`seed/demo`](seed/demo) and is loaded **only into an empty system**. `SEED_DEMO=false` in `.env`
+starts a clean company instead; the production setup never loads it.
+
+### Everything that runs
+
 | What | URL |
 |---|---|
-| **The app** | http://localhost:4200 — log in as `admin@hrsystem.local` with your `ADMIN_PASSWORD` |
+| **The app** | http://localhost:4200 — log in with the accounts above |
 | Public careers page (no login) | http://localhost:4200/careers |
 | API gateway | http://localhost:8000 (`/api/...`, `/health/employees`, ...) |
 | Aspire dashboard (traces, logs, metrics) | http://localhost:18888 |
 | RabbitMQ UI | http://localhost:15672 (user `hrsystem`, password `RABBITMQ_PASSWORD`) |
 | **Mailpit** (fake inbox: every email the system sends) | http://localhost:8025 |
 
-As admin: create a department, hire employees (pick a manager), then create logins for them in
+Your own people: as admin, hire employees (pick a manager), then create their logins with
 `POST /api/auth/register` and make a manager with `POST /api/auth/users/{id}/roles` (see `Identity.Api.http`).
 
 Stop: `docker compose down` (data is kept) — reset everything: `docker compose down -v`.

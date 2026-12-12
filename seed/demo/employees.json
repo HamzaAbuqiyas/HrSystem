@@ -1,0 +1,17 @@
+[
+  { "id": "e0000000-0000-0000-0000-000000000001", "firstName": "Layla", "lastName": "Haddad", "email": "manager@hrsystem.local",
+    "hireDate": "2021-03-01", "departmentId": "d0000000-0000-0000-0000-000000000001", "managerId": null,
+    "jobTitle": "Engineering Manager", "monthlySalary": 4200, "phoneNumber": "+962 79 000 0001", "dateOfBirth": "1986-05-14" },
+  { "id": "e0000000-0000-0000-0000-000000000002", "firstName": "Omar", "lastName": "Saleh", "email": "employee@hrsystem.local",
+    "hireDate": "2023-09-10", "departmentId": "d0000000-0000-0000-0000-000000000001", "managerId": "e0000000-0000-0000-0000-000000000001",
+    "jobTitle": "Software Developer", "monthlySalary": 1800, "phoneNumber": "+962 79 000 0002", "dateOfBirth": "1997-11-02" },
+  { "id": "e0000000-0000-0000-0000-000000000003", "firstName": "Rami", "lastName": "Nasser", "email": "rami.nasser@hrsystem.local",
+    "hireDate": "2022-01-16", "departmentId": "d0000000-0000-0000-0000-000000000001", "managerId": "e0000000-0000-0000-0000-000000000001",
+    "jobTitle": "QA Engineer", "monthlySalary": 1600, "phoneNumber": null, "dateOfBirth": "1994-02-20" },
+  { "id": "e0000000-0000-0000-0000-000000000004", "firstName": "Dana", "lastName": "Khoury", "email": "dana.khoury@hrsystem.local",
+    "hireDate": "2024-06-02", "departmentId": "d0000000-0000-0000-0000-000000000001", "managerId": "e0000000-0000-0000-0000-000000000001",
+    "jobTitle": "Software Developer", "monthlySalary": 1700, "phoneNumber": null, "dateOfBirth": "1999-08-30" },
+  { "id": "e0000000-0000-0000-0000-000000000005", "firstName": "Huda", "lastName": "Aziz", "email": "huda.aziz@hrsystem.local",
+    "hireDate": "2020-10-04", "departmentId": "d0000000-0000-0000-0000-000000000002", "managerId": null,
+    "jobTitle": "HR Specialist", "monthlySalary": 2100, "phoneNumber": null, "dateOfBirth": "1990-12-07" }
+]

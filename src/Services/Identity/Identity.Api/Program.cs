@@ -2,6 +2,7 @@ using BuildingBlocks.Observability;
 using BuildingBlocks.Auth;
 using BuildingBlocks.Email;
 using BuildingBlocks.Exceptions.Handler;
+using BuildingBlocks.Seeding;
 using Identity.Api.Data;
 using Identity.Api.Endpoints;
 using Identity.Api.Models;
@@ -45,6 +46,7 @@ builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddSingleton<PasswordResetQueue>();
 builder.Services.AddHostedService<PasswordResetMailer>();
 
+builder.Services.AddSeedFiles(); // seed/demo/logins.json (demo logins, only when Seed:Demo=true)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<RefreshTokenService>();

@@ -1,3 +1,4 @@
+using BuildingBlocks.Seeding;
 using BuildingBlocks.Http;
 using BuildingBlocks.Observability;
 using BuildingBlocks.Auth;
@@ -51,6 +52,7 @@ builder.Services.AddScoped<Leave.Api.Features.GetPayrollSummary.GetPayrollSummar
 
 // Working days (weekends + public holidays from LeavePolicy), cached in memory.
 builder.Services.AddMemoryCache();
+builder.Services.AddSeedFiles(); // seed/demo/leaves.json (demo leaves, only when Seed:Demo=true)
 builder.Services.AddScoped<WorkCalendarService>();
 
 // gRPC client for the LeavePolicy service (generated from leavepolicy.proto).
@@ -87,6 +89,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks().AddNpgSql(leaveConnectionString);
 
 var app = builder.Build();
+
+await app.Services.SeedDemoLeavesAsync(); // demo leaves for the demo company (Seed:Demo=true, empty database only)
 
 app.UseExceptionHandler(); // first, so it catches errors from everything after it
 
