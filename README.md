@@ -185,7 +185,7 @@ Open **https://localhost** (the browser warns about the self-signed certificate;
 ## 🧪 Tests
 
 ```bash
-dotnet test HrSystem.slnx     # 140 tests; needs Docker running (Testcontainers)
+dotnet test HrSystem.slnx     # 146 tests; needs Docker running (Testcontainers)
 ```
 
 | Level | What | Where |
