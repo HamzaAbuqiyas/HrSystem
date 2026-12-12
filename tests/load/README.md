@@ -63,13 +63,6 @@ so these numbers are a floor, not a ceiling.
 | My leaves / leave balance p95 (at 600) | 6.2 s / 6.5 s | 115 ms / 162 ms |
 | Approvals inbox p95 (at 600) | 2.41 s | 121 ms |
 
-Screenshots of the saved k6 reports (the raw `results/` files are gitignored):
-
-![k6 console output before and after](../../docs/screenshots/load-test/01-console-before-after.png)
-![k6 report: 600 concurrent users](../../docs/screenshots/load-test/02-600-users-graphs.png)
-![k6 summary: 600 concurrent users](../../docs/screenshots/load-test/03-600-users-summary.png)
-![k6 report: morning rush](../../docs/screenshots/load-test/04-morning-rush-graphs.png)
-
 ### Lessons
 
 1. **Test what the browser really does.** The biggest problem was not slow code but *how much* the UI asked for.
